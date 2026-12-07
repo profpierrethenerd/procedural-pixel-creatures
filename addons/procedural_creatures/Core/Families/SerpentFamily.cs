@@ -384,14 +384,14 @@ namespace PixelCreatures.Core.Families
             // ---- rig semantics & metrics
             b.Rig.Locomotion = LocomotionKind.Serpentine;
             b.Rig.LocomotionModule = "serpentine";
-            b.Rig.Tuning["serpent.style"] = rect ? SerpentineLocomotion.Rectilinear : SerpentineLocomotion.Lateral;
-            b.Rig.Tuning["serpent.raise"] = R * DMath.Lerp(0.3, 4.5, g.Get("body.raise"));
-            b.Rig.Tuning["serpent.raiseLength"] = L * DMath.Lerp(0.12, 0.3, g.Get("body.raise"));
+            b.Rig.SetTune("serpent.style", rect ? SerpentineLocomotion.Rectilinear : SerpentineLocomotion.Lateral);
+            b.Rig.SetTune("serpent.raise", R * DMath.Lerp(0.3, 4.5, g.Get("body.raise")));
+            b.Rig.SetTune("serpent.raiseLength", L * DMath.Lerp(0.12, 0.3, g.Get("body.raise")));
             // cobras rear up when idle; sandworms tower out of the ground
             double rear = DMath.Saturate((g.Get("body.raise") - 0.55) / 0.3) + (form == "sandworm" ? 0.9 : 0);
-            b.Rig.Tuning["serpent.rear"] = DMath.Saturate(rear);
-            b.Rig.Tuning["serpent.wavelength"] = L * DMath.Lerp(0.45, 0.62, g.Get("body.thickness"));
-            b.Rig.Tuning["serpent.amplitude"] = L * DMath.Lerp(0.1, 0.065, g.Get("body.thickness"));
+            b.Rig.SetTune("serpent.rear", DMath.Saturate(rear));
+            b.Rig.SetTune("serpent.wavelength", L * DMath.Lerp(0.45, 0.62, g.Get("body.thickness")));
+            b.Rig.SetTune("serpent.amplitude", L * DMath.Lerp(0.1, 0.065, g.Get("body.thickness")));
             b.Rig.Action = maw ? ActionStyle.Slam : ActionStyle.Bite;
             b.Rig.Rest = RestStyle.Coil;
             b.Metrics.LegLength = Math.Max(3, R * 3);

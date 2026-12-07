@@ -655,7 +655,7 @@ namespace PixelCreatures.Core.Families
             if (weapon != "none" && rightArm != null)
             {
                 BuildWeapon(b, rightArm, weapon, baseL * DMath.Lerp(0.7, 1.3, g.Get("gear.size")), handR);
-                b.Rig.Tuning["action.armSide"] = 1;
+                b.Rig.SetTune("action.armSide", 1);
                 b.Trait("weapon:" + weapon);
             }
 
@@ -816,9 +816,9 @@ namespace PixelCreatures.Core.Families
                 _ => weapon != "none" ? ActionStyle.Strike : ActionStyle.Bite,
             };
             b.Rig.Rest = RestStyle.SitSlump;
-            b.Rig.Tuning["rest.bodyHeight"] = hipR * 0.95;
-            b.Rig.Tuning["gait.walkDuty"] = 0.62;
-            b.Rig.Tuning["gait.runDuty"] = 0.38;
+            b.Rig.SetTune("rest.bodyHeight", hipR * 0.95);
+            b.Rig.SetTune("gait.walkDuty", 0.62);
+            b.Rig.SetTune("gait.runDuty", 0.38);
             b.Metrics.LegLength = legLen;
             b.Metrics.HipHeight = hipH;
             b.Metrics.BackHeight = C.Y + chestR;

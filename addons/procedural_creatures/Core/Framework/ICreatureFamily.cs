@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Core.Content;
 using PixelCreatures.Core.Genetics;
 
 namespace PixelCreatures.Core
@@ -86,6 +87,18 @@ namespace PixelCreatures.Core
             var weights = new List<double>();
             foreach (var o in options) weights.Add(o.w);
             return options[rng.Weighted(weights)].id;
+        }
+
+        /// <summary>
+        /// Picks an option id from a weighted choice that came from a content pack, moving the rng in
+        /// list order. A missing or empty choice is an error rather than a silent default: the loader
+        /// guarantees completeness, so this only fires when a pack was built by hand.
+        /// </summary>
+        protected static string PickWeighted(Rng rng, WeightedChoice? choice)
+        {
+            if (choice == null || choice.IsEmpty)
+                throw new ArgumentException("A weighted choice needs at least one option.");
+            return choice.OptionIds[rng.Weighted(choice.Weights)];
         }
     }
 

@@ -57,6 +57,44 @@ namespace PixelCreatures.Core.Genetics
         public static CoatPrior Vivid(double w) => new CoatPrior("vivid", w, 0, 360, 0.55, 0.9, 0.4, 0.72);
         /// <summary>Muted colour of any hue (fantasy creatures).</summary>
         public static CoatPrior Muted(double w) => new CoatPrior("muted", w, 0, 360, 0.18, 0.42, 0.3, 0.62);
+
+        /// <summary>
+        /// Every coat id, as data files and editors need to name one. The order is only for display;
+        /// the sampling order of a pack is the order written in that pack.
+        /// </summary>
+        public static readonly (string Id, string Label, Func<double, CoatPrior> Make)[] All =
+        {
+            ("black", "Black", Black), ("chocolate", "Chocolate", Chocolate), ("brown", "Brown", Brown),
+            ("red", "Red", Red), ("ginger", "Ginger", Ginger), ("golden", "Golden", Golden),
+            ("tan", "Tan", Tan), ("cream", "Cream", Cream), ("grey", "Grey", Grey),
+            ("slate", "Slate", Slate), ("olive", "Olive", Olive), ("green", "Green", Green),
+            ("sand", "Sand", Sand), ("rust", "Rust", Rust), ("yellow", "Yellow", Yellow),
+            ("crimson", "Crimson", Crimson), ("blue", "Blue", Blue), ("teal", "Teal", Teal),
+            ("violet", "Violet", Violet), ("pink", "Pink", Pink), ("silver", "Silver", Silver),
+            ("albino", "Albino", Albino), ("vivid", "Vivid", Vivid), ("muted", "Muted", Muted),
+        };
+
+        public static bool IsKnown(string id)
+        {
+            foreach (var c in All) if (string.Equals(c.Id, id, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        private static Dictionary<string, Func<double, CoatPrior>>? _byId;
+
+        /// <summary>Builds the coat with the given id and weight. Throws on an unknown id.</summary>
+        public static CoatPrior ById(string id, double weight)
+        {
+            if (_byId == null)
+            {
+                var map = new Dictionary<string, Func<double, CoatPrior>>(StringComparer.Ordinal);
+                foreach (var c in All) map[c.Id] = c.Make;
+                _byId = map;
+            }
+            if (_byId.TryGetValue(id, out var make)) return make(weight);
+            throw new KeyNotFoundException($"Unknown coat '{id}'. Known coats: " +
+                string.Join(", ", Array.ConvertAll(All, c => c.Id)) + ".");
+        }
     }
 
     public sealed class FamilyStyleHints

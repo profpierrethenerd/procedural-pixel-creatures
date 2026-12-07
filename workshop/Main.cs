@@ -44,7 +44,7 @@ namespace PixelCreatures.Workshop
         private readonly List<ICreatureFamily> _families = new List<ICreatureFamily>();
         private ulong _seedCounter;
 
-        public static readonly string[] ToolArgs = { "--self-test", "--benchmark", "--soak", "--export-samples" };
+        public static readonly string[] ToolArgs = { "--self-test", "--benchmark", "--soak", "--export-samples", "--dump-schema" };
 
         /// <summary>Set by the self test when it instantiates the workshop: command line routing is ignored.</summary>
         public static bool EmbeddedForTests;
@@ -55,6 +55,7 @@ namespace PixelCreatures.Workshop
             if (args.Contains("--self-test")) { CallDeferred(nameof(Goto), "res://tests/SelfTest.tscn"); return; }
             if (args.Contains("--benchmark") || args.Contains("--soak")) { CallDeferred(nameof(Goto), "res://tests/Benchmark.tscn"); return; }
             if (args.Contains("--export-samples")) { CallDeferred(nameof(Goto), "res://tests/Tools.tscn"); return; }
+            if (args.Contains("--dump-schema")) { CallDeferred(nameof(Goto), "res://tests/Tools.tscn"); return; }
             if (args.Contains("--testarea")) { CallDeferred(nameof(Goto), "res://workshop/TestArea/TestArea.tscn"); return; }
             BuildUi();
             if (args.Contains("--overview")) CallDeferred(nameof(ShowOverview), true); // after FinishSetup

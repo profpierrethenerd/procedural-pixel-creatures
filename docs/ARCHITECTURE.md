@@ -29,6 +29,7 @@ built once per genome and is immutable from then on; only the motor has state.
 | Folder | Role | Dependencies |
 |---|---|---|
 | `addons/procedural_creatures/Core/` | Framework core: math, genetics, body plans, shape blocks, anatomy, motion, rasterizer, palettes, serialization, export | .NET 8 only (no Godot types) |
+| `addons/procedural_creatures/Content/` | Shipped content packs: the archetype priors and style hints of a family, as editable JSON. `Core/Content/` is the loader, validator and writer; see [CONTENT.md](CONTENT.md) | parsed by Core, loaded by Runtime |
 | `addons/procedural_creatures/Runtime/` | Godot layer: `CreatureActor` (Node2D), `CreatureRuntime` (registry/factory/preset I/O), `CreatureRenderQueue` | Core + Godot |
 | `addons/procedural_creatures_plantfolk/` | Example extension (its own family, shape block, palette rule, locomotion module) | public Core API only |
 | `workshop/` | Workshop application and test area | Runtime + Core |
@@ -90,6 +91,28 @@ Genetic operators (`GenomeOps`) are pure functions with an explicit seed:
   so that no anatomically contradictory combinations arise; the origin of each group is recorded in
   `lineage.provenance`. Partners from a different family are rejected.
 - **Reroll with locks:** replaces only unlocked genes with a fresh sample.
+
+## Content packs
+
+The numbers behind a family - its archetype priors and its style hints - live in an editable JSON pack
+per family under `addons/<addon>/Content/`, not in code. `Core/Content/` parses and validates them
+strictly: a gene id that does not exist is an error, never a silent no-op, because `SharedGenes.Set`
+would otherwise drop it without a word. `CreatureRuntime` loads every pack through Godot's `FileAccess`
+so an exported build works too (there `res://` is not a real directory). Validation collects all problems
+before refusing a pack, and a family whose pack is missing fails with one actionable message rather than
+sampling from nothing.
+
+The gene schema itself stays in code. It is the RNG contract (adding or reordering a gene changes every
+existing seed), it drives serialization, mutation, locking and the workshop UI, and it is hashed into
+cache keys and saved genomes. What *is* data, what is deliberately not, and the format itself are
+described in [CONTENT.md](CONTENT.md). Both schemas have a generated, diffable snapshot:
+[GENE_SCHEMA.md](GENE_SCHEMA.md) and [TUNE_KEYS.md](TUNE_KEYS.md), written by `CoreHarness dump-schema`.
+
+Motion tuning is declared in `TuneKeys`: every key a family may set through `MotionRig.SetTune` carries a
+label, a description, a unit, the module that reads it and the range its value must stay inside. Reading
+is free and falls back to the module's own default. Writing rejects an unknown key or an out of range
+value, which turns a misspelled key - previously stored under a name no module ever reads - into an
+exception with a suggestion.
 
 ## Anatomy
 
@@ -180,6 +203,8 @@ Locomotion modules (swappable via the registry):
 | `hop` | slimes | crouch → jump → landing with squash & stretch, wobbling |
 | `float` | jellyfish, wisps, floating eyes | pulsing, trailing tentacles, hovering |
 | `rootwalk` (extension) | Plantfolk | waddling root gait with plant sway |
+
+A family steers its module through `MotionRig.SetTune`, using only keys declared in `TuneKeys`.
 
 ## Godot runtime
 

@@ -344,7 +344,7 @@ namespace PixelCreatures.Core.Families
             };
             var tail = Chains.Build(b, tspec);
             b.Rig.Tail = tail;
-            b.Rig.Tuning["tail.gravity"] = 0;
+            b.Rig.SetTune("tail.gravity", 0);
             int tailTip = tail.Bones[tail.Bones.Length - 1];
             int tailPrev = tail.Bones[tail.Bones.Length - 2];
             if (tailShape == "crescent" || tailShape == "forked" || tailShape == "pointed")
@@ -460,10 +460,10 @@ namespace PixelCreatures.Core.Families
             // ---- rig semantics & metrics
             b.Rig.Locomotion = LocomotionKind.Swim;
             b.Rig.LocomotionModule = "swim";
-            b.Rig.Tuning["swim.style"] = ray ? SwimLocomotion.Rajiform : (style == "undulate" ? SwimLocomotion.Anguilliform : SwimLocomotion.Carangiform);
+            b.Rig.SetTune("swim.style", ray ? SwimLocomotion.Rajiform : (style == "undulate" ? SwimLocomotion.Anguilliform : SwimLocomotion.Carangiform));
             b.Rig.Altitude = Math.Max(5, H * 1.2 + baseL * 0.35);
             b.Rig.Action = form == "puffer" ? ActionStyle.Spray : ActionStyle.Bite;
-            if (form == "angler") b.Rig.Tuning["idle.jaw"] = 0.3;
+            if (form == "angler") b.Rig.SetTune("idle.jaw", 0.3);
             b.Rig.Rest = RestStyle.Settle;
             b.Metrics.LegLength = Math.Max(3, H);
             b.Metrics.HipHeight = y0;

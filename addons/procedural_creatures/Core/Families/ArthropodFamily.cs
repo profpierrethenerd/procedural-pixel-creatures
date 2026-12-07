@@ -288,7 +288,7 @@ namespace PixelCreatures.Core.Families
                 Name = "abdomen", Bones = new[] { ab0, ab1 }, Lengths = new[] { abL * 2 }, TotalLength = abL * 2, Radii = new[] { abR * 0.6, abR * 0.6 },
                 Stiffness = 0.9, RestPitch = new[] { 0.0 }, RestYaw = new[] { 0.0 }, Droop = 0.1,
             };
-            b.Rig.Tuning["tail.gravity"] = 8;
+            b.Rig.SetTune("tail.gravity", 8);
 
             // ---- prothorax: long-necked arthropods (mantis) carry the head on a raised front segment
             double headR = baseL * DMath.Lerp(0.1, 0.22, g.Get("head.size"));
@@ -504,7 +504,7 @@ namespace PixelCreatures.Core.Families
                 {
                     // the abdomen chain stays rigid; the curled metasoma is the animated tail
                     b.Rig.Tail = tail;
-                    b.Rig.Tuning["tail.gravity"] = 10;
+                    b.Rig.SetTune("tail.gravity", 10);
                 }
             }
             else if (tailKind == "cerci")
@@ -577,10 +577,10 @@ namespace PixelCreatures.Core.Families
                 _ => tailKind == "stinger" ? ActionStyle.Sting : ActionStyle.Bite,
             };
             b.Rig.Rest = RestStyle.Fold;
-            b.Rig.Tuning["gait.walkDuty"] = 0.6;
-            b.Rig.Tuning["gait.runDuty"] = 0.46;
-            b.Rig.Tuning["gait.gallop"] = 0;
-            b.Rig.Tuning["rest.bodyHeight"] = Math.Max(thR * 0.75, 1.2);
+            b.Rig.SetTune("gait.walkDuty", 0.6);
+            b.Rig.SetTune("gait.runDuty", 0.46);
+            b.Rig.SetTune("gait.gallop", 0);
+            b.Rig.SetTune("rest.bodyHeight", Math.Max(thR * 0.75, 1.2));
             b.Metrics.LegLength = Math.Max(bodyH * 1.6, legLen * 0.45);
             b.Metrics.HipHeight = bodyH;
             b.Metrics.BackHeight = bodyH + thR;

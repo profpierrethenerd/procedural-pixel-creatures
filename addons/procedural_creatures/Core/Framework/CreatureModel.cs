@@ -210,13 +210,25 @@ namespace PixelCreatures.Core
         /// <summary>A brand new creature of a family from a seed. Deterministic.</summary>
         public static CreatureGenome Sample(ICreatureFamily family, ulong seed)
         {
-            var schema = family.Schema;
-            var values = new double[schema.Count];
-            for (int i = 0; i < values.Length; i++) values[i] = schema.Genes[i].Default;
             var archRng = Rng.Derive(seed, "archetype." + family.Id);
             var weights = new List<double>();
             foreach (var a in family.Archetypes) weights.Add(a.Weight);
             string arch = family.Archetypes[archRng.Weighted(weights)].Id;
+            return Sample(family, seed, arch);
+        }
+
+        /// <summary>
+        /// A brand new creature of a family from a seed, forced to one archetype. Produces exactly the
+        /// genome Sample(family, seed) would have produced had the seed picked that archetype, so the
+        /// two are interchangeable. Used by tests and galleries, and useful for offering "new creature
+        /// of this archetype" in an interface.
+        /// </summary>
+        public static CreatureGenome Sample(ICreatureFamily family, ulong seed, string archetype)
+        {
+            var schema = family.Schema;
+            var values = new double[schema.Count];
+            for (int i = 0; i < values.Length; i++) values[i] = schema.Genes[i].Default;
+            string arch = archetype;
             family.SampleAnatomy(values, Rng.Derive(seed, "genes.anatomy." + family.Id), arch);
             var hints = family.StyleHints(arch);
             SharedGenes.SampleColor(schema, values, Rng.Derive(seed, "genes.color"), hints);

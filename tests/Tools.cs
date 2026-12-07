@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text;
 using System.Text.Json.Nodes;
 using Godot;
 using PixelCreatures.Core.Export;
@@ -31,7 +32,8 @@ namespace PixelCreatures.Tests
             try
             {
                 if (args.Contains("--export-samples")) exit = ExportSamples(args);
-                else GD.PrintErr("Unknown tool. Available: --export-samples");
+                else if (args.Contains("--dump-schema")) exit = DumpSchema(args);
+                else GD.PrintErr("Unknown tool. Available: --export-samples, --dump-schema");
             }
             catch (Exception e)
             {
@@ -42,6 +44,23 @@ namespace PixelCreatures.Tests
 
         private static string Arg(string[] args, string name, string fallback)
             => args.FirstOrDefault(a => a.StartsWith(name + "=", StringComparison.Ordinal))?.Substring(name.Length + 1) ?? fallback;
+
+        /// <summary>
+        /// Writes the readable view of the two schemas that describe a creature: every family's gene
+        /// schema and the registry of motion tuning keys. Both are declared in code, so this is a
+        /// reviewable snapshot for diffing, not a second source of truth.
+        /// </summary>
+        private static int DumpSchema(string[] args)
+        {
+            string dir = Arg(args, "--out", "docs");
+            string abs = dir.StartsWith("user://", StringComparison.Ordinal) || dir.StartsWith("res://", StringComparison.Ordinal)
+                ? ProjectSettings.GlobalizePath(dir) : dir;
+            DirAccess.MakeDirRecursiveAbsolute(abs);
+            Write($"{abs}/GENE_SCHEMA.md", Encoding.UTF8.GetBytes(SchemaDump.GenesMarkdown(CreatureRuntime.Registry)));
+            Write($"{abs}/TUNE_KEYS.md", Encoding.UTF8.GetBytes(SchemaDump.TuneKeysMarkdown()));
+            GD.Print($"wrote {abs}/GENE_SCHEMA.md and {abs}/TUNE_KEYS.md");
+            return 0;
+        }
 
         private static int ExportSamples(string[] args)
         {

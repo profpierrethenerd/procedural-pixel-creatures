@@ -464,14 +464,14 @@ namespace PixelCreatures.Core.Families
             {
                 double minAlt = form == "octopus" ? tLen * 0.35 : 2;
                 b.Rig.Altitude = Math.Max(minAlt, DMath.Lerp(2, baseL * 0.9 + (jelly ? tLen * 0.6 : 0), hover));
-                if (move == "pulse") b.Rig.Tuning["float.pulse"] = 1;
+                if (move == "pulse") b.Rig.SetTune("float.pulse", 1);
             }
-            b.Rig.Tuning["hop.length"] = Math.Max(4, Rw * 1.8);
-            b.Rig.Tuning["hop.height"] = Math.Max(3, Rh * 0.9);
+            b.Rig.SetTune("hop.length", Math.Max(4, Rw * 1.8));
+            b.Rig.SetTune("hop.height", Math.Max(3, Rh * 0.9));
             b.Rig.Action = floating ? (tentacles > 0 ? ActionStyle.TentacleLash : ActionStyle.Roar) : (mouth == "maw" || mouth == "wide" ? ActionStyle.Bite : ActionStyle.Spray);
             b.Rig.Rest = floating ? RestStyle.Settle : RestStyle.Puddle;
-            if (mouth == "maw") b.Rig.Tuning["idle.jaw"] = 0.4;
-            b.Rig.Tuning["rest.bodyHeight"] = y0 * 0.7;
+            if (mouth == "maw") b.Rig.SetTune("idle.jaw", 0.4);
+            b.Rig.SetTune("rest.bodyHeight", y0 * 0.7);
             b.Metrics.LegLength = Math.Max(3, Rh);
             b.Metrics.HipHeight = y0;
             b.Metrics.BackHeight = C.Y + Rh * 0.55;

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Core.Content;
 using PixelCreatures.Core.Genetics;
 using PixelCreatures.Core.Shapes;
 
@@ -10,9 +11,12 @@ namespace PixelCreatures.Core.Families
 {
     public sealed class QuadrupedFamily : CreatureFamilyBase
     {
-        public override string Id => "quadruped";
-        public override string DisplayName => "Quadrupeds & Beasts";
-        public override string Description => "Mammalian quadrupeds from rodents to heavy beasts: chest, belly and hips, a neck, expressive head, four legs with plantigrade, digitigrade or hoofed feet, and a tail.";
+        public const string FamilyId = "quadruped";
+        public const string FamilyDisplayName = "Quadrupeds & Beasts";
+        public const string FamilyDescription = "Mammalian quadrupeds from rodents to heavy beasts: chest, belly and hips, a neck, expressive head, four legs with plantigrade, digitigrade or hoofed feet, and a tail.";
+        public override string Id => FamilyId;
+        public override string DisplayName => FamilyDisplayName;
+        public override string Description => FamilyDescription;
         public override int Order => 10;
 
         private static readonly ArchetypeInfo[] ArchetypeList =
@@ -103,284 +107,57 @@ namespace PixelCreatures.Core.Families
 
         // ------------------------------------------------------------------ sampling
 
-        private sealed class Prior
-        {
-            public double Size, Mass, TorsoLen, Chest, Belly, Hump, Width;
-            public double HeadSize, Round, Pitch, Snout, SnoutW, Jaw, Brow, Cheeks, EyeSize, EyeFwd;
-            public double NeckLen, NeckTh, Carriage;
-            public double LegLen, LegTh, Front, Paws, Claws;
-            public double TailLen, TailTh, TailCarr, Curl;
-            public double EarSize, HornSize, BackSize;
-            public (string, double)[] Ears = { ("pointed", 1) };
-            public (string, double)[] Horns = { ("none", 1) };
-            public (string, double)[] Teeth = { ("small", 1) };
-            public (string, double)[] Eyes = { ("bead", 1) };
-            public (string, double)[] Stance = { ("digitigrade", 1) };
-            public (string, double)[] Tips = { ("plain", 1) };
-            public (string, double)[] Back = { ("none", 1) };
-        }
-
-        private static Prior PriorFor(string arch)
-        {
-            switch (arch)
-            {
-                case "feline":
-                    return new Prior
-                    {
-                        Size = 0.45, Mass = 0.4, TorsoLen = 0.65, Chest = 0.5, Belly = 0.25, Hump = 0.05, Width = 0.45,
-                        HeadSize = 0.42, Round = 0.85, Pitch = 0.15, Snout = 0.25, SnoutW = 0.5, Jaw = 0.4, Brow = 0.25, Cheeks = 0.55, EyeSize = 0.6, EyeFwd = 0.8,
-                        NeckLen = 0.3, NeckTh = 0.6, Carriage = 0.35, LegLen = 0.45, LegTh = 0.45, Front = 0.45, Paws = 0.6, Claws = 0.8,
-                        TailLen = 0.8, TailTh = 0.35, TailCarr = 0.4, Curl = 0.45, EarSize = 0.45, HornSize = 0.3, BackSize = 0.4,
-                        Ears = new[] { ("pointed", 3.0), ("tufted", 1.0), ("round", 0.5) },
-                        Teeth = new[] { ("fangs", 3.0), ("sabre", 0.6), ("small", 1.0) },
-                        Eyes = new[] { ("slit", 3.0), ("round", 1.0), ("glow", 0.3) },
-                        Tips = new[] { ("plain", 3.0), ("tuft", 0.6), ("fluffy", 0.5) },
-                        Back = new[] { ("none", 5.0), ("mane", 0.8), ("spikes", 0.3) },
-                    };
-                case "bovine":
-                    return new Prior
-                    {
-                        Size = 0.75, Mass = 0.85, TorsoLen = 0.5, Chest = 0.75, Belly = 0.6, Hump = 0.45, Width = 0.75,
-                        HeadSize = 0.55, Round = 0.45, Pitch = 0.6, Snout = 0.55, SnoutW = 0.85, Jaw = 0.6, Brow = 0.5, Cheeks = 0.1, EyeSize = 0.35, EyeFwd = 0.2,
-                        NeckLen = 0.25, NeckTh = 0.9, Carriage = 0.25, LegLen = 0.38, LegTh = 0.75, Front = 0.55, Paws = 0.55, Claws = 0.0,
-                        TailLen = 0.35, TailTh = 0.3, TailCarr = 0.2, Curl = 0.15, EarSize = 0.45, HornSize = 0.55, BackSize = 0.5,
-                        Ears = new[] { ("round", 2.0), ("pointed", 1.0), ("floppy", 0.6) },
-                        Horns = new[] { ("curved", 3.0), ("short", 1.5), ("backswept", 1.0), ("none", 1.0), ("ram", 0.5) },
-                        Teeth = new[] { ("none", 2.0), ("small", 1.0) },
-                        Eyes = new[] { ("bead", 3.0), ("round", 1.0) },
-                        Stance = new[] { ("unguligrade", 4.0), ("plantigrade", 0.5) },
-                        Tips = new[] { ("tuft", 4.0), ("plain", 1.0) },
-                        Back = new[] { ("none", 3.0), ("mane", 1.2), ("ridge", 0.5) },
-                    };
-                case "equine":
-                    // horses, zebras and unicorns: long legs, high neck, long flat head, mane and flowing tail
-                    return new Prior
-                    {
-                        Size = 0.66, Mass = 0.45, TorsoLen = 0.55, Chest = 0.58, Belly = 0.3, Hump = 0.04, Width = 0.45,
-                        HeadSize = 0.52, Round = 0.12, Pitch = 0.55, Snout = 0.88, SnoutW = 0.45, Jaw = 0.45, Brow = 0.08, Cheeks = 0.25, EyeSize = 0.5, EyeFwd = 0.12,
-                        NeckLen = 0.82, NeckTh = 0.75, Carriage = 0.82, LegLen = 0.92, LegTh = 0.42, Front = 0.5, Paws = 0.45, Claws = 0.0,
-                        TailLen = 0.6, TailTh = 0.38, TailCarr = 0.04, Curl = 0.0, EarSize = 0.42, HornSize = 0.62, BackSize = 0.62,
-                        Ears = new[] { ("pointed", 4.0) },
-                        Horns = new[] { ("none", 6.0), ("unicorn", 1.0) },
-                        Teeth = new[] { ("none", 2.0), ("small", 1.0) },
-                        Eyes = new[] { ("bead", 2.0), ("round", 1.0) },
-                        Stance = new[] { ("unguligrade", 5.0) },
-                        Tips = new[] { ("fluffy", 3.0), ("tuft", 1.0) },
-                        Back = new[] { ("mane", 8.0), ("none", 0.5) },
-                    };
-                case "cervine":
-                    return new Prior
-                    {
-                        Size = 0.55, Mass = 0.3, TorsoLen = 0.45, Chest = 0.5, Belly = 0.25, Hump = 0.05, Width = 0.4,
-                        HeadSize = 0.4, Round = 0.35, Pitch = 0.5, Snout = 0.7, SnoutW = 0.35, Jaw = 0.35, Brow = 0.15, Cheeks = 0.0, EyeSize = 0.65, EyeFwd = 0.15,
-                        NeckLen = 0.8, NeckTh = 0.4, Carriage = 0.75, LegLen = 0.88, LegTh = 0.28, Front = 0.55, Paws = 0.35, Claws = 0.0,
-                        TailLen = 0.15, TailTh = 0.35, TailCarr = 0.65, Curl = 0.1, EarSize = 0.6, HornSize = 0.6, BackSize = 0.3,
-                        Ears = new[] { ("long", 1.0), ("pointed", 2.0) },
-                        Horns = new[] { ("antlers", 3.0), ("backswept", 1.0), ("none", 1.5), ("unicorn", 0.4) },
-                        Teeth = new[] { ("none", 3.0), ("small", 0.5) },
-                        Eyes = new[] { ("bead", 2.0), ("button", 1.5), ("round", 1.0) },
-                        Stance = new[] { ("unguligrade", 5.0) },
-                        Tips = new[] { ("plain", 3.0), ("tuft", 0.5) },
-                        Back = new[] { ("none", 6.0), ("mane", 0.5) },
-                    };
-                case "ursine":
-                    return new Prior
-                    {
-                        Size = 0.72, Mass = 0.85, TorsoLen = 0.45, Chest = 0.65, Belly = 0.55, Hump = 0.35, Width = 0.75,
-                        HeadSize = 0.55, Round = 0.8, Pitch = 0.3, Snout = 0.45, SnoutW = 0.55, Jaw = 0.55, Brow = 0.4, Cheeks = 0.35, EyeSize = 0.3, EyeFwd = 0.55,
-                        NeckLen = 0.3, NeckTh = 0.85, Carriage = 0.3, LegLen = 0.36, LegTh = 0.8, Front = 0.5, Paws = 0.7, Claws = 0.6,
-                        TailLen = 0.08, TailTh = 0.5, TailCarr = 0.4, Curl = 0.1, EarSize = 0.35, HornSize = 0.3, BackSize = 0.4,
-                        Ears = new[] { ("round", 5.0), ("pointed", 0.5) },
-                        Teeth = new[] { ("small", 2.0), ("fangs", 1.5) },
-                        Eyes = new[] { ("bead", 4.0), ("round", 0.5) },
-                        Stance = new[] { ("plantigrade", 5.0) },
-                        Back = new[] { ("none", 5.0), ("mane", 0.6), ("spikes", 0.4) },
-                    };
-                case "rodent":
-                    return new Prior
-                    {
-                        Size = 0.18, Mass = 0.6, TorsoLen = 0.45, Chest = 0.4, Belly = 0.5, Hump = 0.2, Width = 0.6,
-                        HeadSize = 0.75, Round = 0.85, Pitch = 0.25, Snout = 0.35, SnoutW = 0.35, Jaw = 0.3, Brow = 0.05, Cheeks = 0.6, EyeSize = 0.75, EyeFwd = 0.3,
-                        NeckLen = 0.15, NeckTh = 0.8, Carriage = 0.4, LegLen = 0.28, LegTh = 0.4, Front = 0.4, Paws = 0.5, Claws = 0.3,
-                        TailLen = 0.85, TailTh = 0.15, TailCarr = 0.3, Curl = 0.35, EarSize = 0.7, HornSize = 0.3, BackSize = 0.3,
-                        Ears = new[] { ("round", 3.0), ("long", 1.2), ("pointed", 0.8) },
-                        Teeth = new[] { ("small", 3.0) },
-                        Eyes = new[] { ("button", 2.5), ("bead", 2.0) },
-                        Stance = new[] { ("plantigrade", 3.0), ("digitigrade", 1.0) },
-                        Tips = new[] { ("plain", 3.0), ("tuft", 1.0), ("fluffy", 1.0) },
-                        Back = new[] { ("none", 5.0), ("quills", 0.8) },
-                    };
-                case "boar":
-                    return new Prior
-                    {
-                        Size = 0.55, Mass = 0.72, TorsoLen = 0.45, Chest = 0.78, Belly = 0.45, Hump = 0.4, Width = 0.62,
-                        HeadSize = 0.6, Round = 0.4, Pitch = 0.45, Snout = 0.75, SnoutW = 0.6, Jaw = 0.6, Brow = 0.5, Cheeks = 0.1, EyeSize = 0.25, EyeFwd = 0.35,
-                        NeckLen = 0.15, NeckTh = 0.95, Carriage = 0.2, LegLen = 0.34, LegTh = 0.55, Front = 0.5, Paws = 0.4, Claws = 0.0,
-                        TailLen = 0.2, TailTh = 0.2, TailCarr = 0.55, Curl = 0.65, EarSize = 0.4, HornSize = 0.3, BackSize = 0.5,
-                        Ears = new[] { ("pointed", 3.0), ("floppy", 1.0) },
-                        Horns = new[] { ("none", 5.0), ("short", 0.6), ("nasal", 0.5) },
-                        Teeth = new[] { ("tusks", 5.0) },
-                        Eyes = new[] { ("bead", 4.0), ("glow", 0.4) },
-                        Stance = new[] { ("unguligrade", 5.0) },
-                        Tips = new[] { ("tuft", 3.0), ("plain", 1.0) },
-                        Back = new[] { ("quills", 2.0), ("mane", 2.0), ("ridge", 1.0), ("none", 1.0) },
-                    };
-                case "beast":
-                    return new Prior
-                    {
-                        Size = 0.7, Mass = 0.68, TorsoLen = 0.55, Chest = 0.75, Belly = 0.35, Hump = 0.45, Width = 0.68,
-                        HeadSize = 0.6, Round = 0.5, Pitch = 0.3, Snout = 0.55, SnoutW = 0.6, Jaw = 0.8, Brow = 0.75, Cheeks = 0.2, EyeSize = 0.45, EyeFwd = 0.6,
-                        NeckLen = 0.4, NeckTh = 0.75, Carriage = 0.4, LegLen = 0.52, LegTh = 0.7, Front = 0.58, Paws = 0.65, Claws = 0.85,
-                        TailLen = 0.6, TailTh = 0.5, TailCarr = 0.4, Curl = 0.3, EarSize = 0.5, HornSize = 0.62, BackSize = 0.6,
-                        Ears = new[] { ("pointed", 2.0), ("fin", 1.0), ("none", 0.8), ("tufted", 0.5) },
-                        Horns = new[] { ("curved", 2.0), ("ram", 1.0), ("backswept", 1.5), ("short", 0.8), ("none", 1.0), ("unicorn", 0.3) },
-                        Teeth = new[] { ("fangs", 3.0), ("sabre", 1.0), ("tusks", 1.0) },
-                        Eyes = new[] { ("slit", 2.0), ("glow", 1.5), ("round", 1.0), ("bead", 0.8) },
-                        Stance = new[] { ("digitigrade", 3.0), ("plantigrade", 1.5), ("unguligrade", 0.5) },
-                        Tips = new[] { ("plain", 2.0), ("club", 1.0), ("spade", 1.0), ("tuft", 0.6) },
-                        Back = new[] { ("spikes", 2.0), ("plates", 1.0), ("mane", 1.2), ("ridge", 0.8), ("none", 1.0) },
-                    };
-                default: // canine
-                    return new Prior
-                    {
-                        Size = 0.5, Mass = 0.45, TorsoLen = 0.55, Chest = 0.62, Belly = 0.25, Hump = 0.1, Width = 0.5,
-                        HeadSize = 0.48, Round = 0.45, Pitch = 0.3, Snout = 0.7, SnoutW = 0.45, Jaw = 0.5, Brow = 0.3, Cheeks = 0.1, EyeSize = 0.45, EyeFwd = 0.55,
-                        NeckLen = 0.45, NeckTh = 0.55, Carriage = 0.45, LegLen = 0.58, LegTh = 0.45, Front = 0.5, Paws = 0.5, Claws = 0.5,
-                        TailLen = 0.55, TailTh = 0.45, TailCarr = 0.45, Curl = 0.3, EarSize = 0.6, HornSize = 0.3, BackSize = 0.4,
-                        Ears = new[] { ("pointed", 4.0), ("floppy", 1.2), ("tufted", 0.4) },
-                        Teeth = new[] { ("small", 2.0), ("fangs", 2.0) },
-                        Eyes = new[] { ("bead", 2.5), ("round", 1.5), ("glow", 0.2) },
-                        Tips = new[] { ("plain", 2.0), ("fluffy", 1.5), ("tuft", 0.3) },
-                        Back = new[] { ("none", 5.0), ("mane", 0.8), ("spikes", 0.3) },
-                    };
-            }
-        }
+        /// <summary>The loaded content pack of this family.</summary>
+        private static FamilyContent Pack => CreatureContent.Require(FamilyId);
 
         public override void SampleAnatomy(double[] v, Rng rng, string arch)
         {
-            var p = PriorFor(arch);
+            var p = Pack.Archetype(arch);
             SetChoice(v, "form", arch);
             const double sp = 0.12;
-            Around(v, rng, "size", p.Size, 0.14);
-            Around(v, rng, "mass", p.Mass, sp);
-            Around(v, rng, "torso.length", p.TorsoLen, sp);
-            Around(v, rng, "torso.chest", p.Chest, sp);
-            Around(v, rng, "torso.belly", p.Belly, sp);
-            Around(v, rng, "torso.hump", p.Hump, sp);
-            Around(v, rng, "torso.width", p.Width, sp);
-            Around(v, rng, "neck.length", p.NeckLen, sp);
-            Around(v, rng, "neck.thickness", p.NeckTh, sp);
-            Around(v, rng, "neck.carriage", p.Carriage, sp);
-            Around(v, rng, "head.size", p.HeadSize, sp);
-            Around(v, rng, "head.round", p.Round, sp);
-            Around(v, rng, "head.pitch", p.Pitch, sp);
-            Around(v, rng, "head.snout", p.Snout, sp);
-            Around(v, rng, "head.snoutWidth", p.SnoutW, sp);
-            Around(v, rng, "head.jaw", p.Jaw, sp);
-            Around(v, rng, "head.brow", p.Brow, sp);
-            Around(v, rng, "head.cheeks", p.Cheeks, sp);
-            Around(v, rng, "head.eyeSize", p.EyeSize, sp);
-            Around(v, rng, "head.eyeForward", p.EyeFwd, sp);
-            SetChoice(v, "head.teeth", PickWeighted(rng, p.Teeth));
-            SetChoice(v, "head.eyeStyle", PickWeighted(rng, p.Eyes));
-            SetChoice(v, "head.ears", PickWeighted(rng, p.Ears));
-            Around(v, rng, "head.earSize", p.EarSize, sp);
-            SetChoice(v, "head.horns", PickWeighted(rng, p.Horns));
-            Around(v, rng, "head.hornSize", p.HornSize, sp);
-            Around(v, rng, "legs.length", p.LegLen, sp);
-            Around(v, rng, "legs.thickness", p.LegTh, sp);
-            SetChoice(v, "legs.stance", PickWeighted(rng, p.Stance));
-            Around(v, rng, "legs.front", p.Front, sp * 0.7);
-            Around(v, rng, "legs.paws", p.Paws, sp);
-            Around(v, rng, "legs.claws", p.Claws, sp);
-            Around(v, rng, "tail.length", p.TailLen, sp);
-            Around(v, rng, "tail.thickness", p.TailTh, sp);
-            Around(v, rng, "tail.carriage", p.TailCarr, sp);
-            Around(v, rng, "tail.curl", p.Curl, sp);
-            SetChoice(v, "tail.tip", PickWeighted(rng, p.Tips));
-            SetChoice(v, "back.feature", PickWeighted(rng, p.Back));
-            Around(v, rng, "back.size", p.BackSize, sp);
+            // The order of these calls is the random stream: rearranging them changes every creature.
+            Around(v, rng, "size", p.Value("size"), p.Spread("size", 0.14));
+            Around(v, rng, "mass", p.Value("mass"), sp);
+            Around(v, rng, "torso.length", p.Value("torso.length"), sp);
+            Around(v, rng, "torso.chest", p.Value("torso.chest"), sp);
+            Around(v, rng, "torso.belly", p.Value("torso.belly"), sp);
+            Around(v, rng, "torso.hump", p.Value("torso.hump"), sp);
+            Around(v, rng, "torso.width", p.Value("torso.width"), sp);
+            Around(v, rng, "neck.length", p.Value("neck.length"), sp);
+            Around(v, rng, "neck.thickness", p.Value("neck.thickness"), sp);
+            Around(v, rng, "neck.carriage", p.Value("neck.carriage"), sp);
+            Around(v, rng, "head.size", p.Value("head.size"), sp);
+            Around(v, rng, "head.round", p.Value("head.round"), sp);
+            Around(v, rng, "head.pitch", p.Value("head.pitch"), sp);
+            Around(v, rng, "head.snout", p.Value("head.snout"), sp);
+            Around(v, rng, "head.snoutWidth", p.Value("head.snoutWidth"), sp);
+            Around(v, rng, "head.jaw", p.Value("head.jaw"), sp);
+            Around(v, rng, "head.brow", p.Value("head.brow"), sp);
+            Around(v, rng, "head.cheeks", p.Value("head.cheeks"), sp);
+            Around(v, rng, "head.eyeSize", p.Value("head.eyeSize"), sp);
+            Around(v, rng, "head.eyeForward", p.Value("head.eyeForward"), sp);
+            SetChoice(v, "head.teeth", PickWeighted(rng, p.Choice("head.teeth")));
+            SetChoice(v, "head.eyeStyle", PickWeighted(rng, p.Choice("head.eyeStyle")));
+            SetChoice(v, "head.ears", PickWeighted(rng, p.Choice("head.ears")));
+            Around(v, rng, "head.earSize", p.Value("head.earSize"), sp);
+            SetChoice(v, "head.horns", PickWeighted(rng, p.Choice("head.horns")));
+            Around(v, rng, "head.hornSize", p.Value("head.hornSize"), sp);
+            Around(v, rng, "legs.length", p.Value("legs.length"), sp);
+            Around(v, rng, "legs.thickness", p.Value("legs.thickness"), sp);
+            SetChoice(v, "legs.stance", PickWeighted(rng, p.Choice("legs.stance")));
+            Around(v, rng, "legs.front", p.Value("legs.front"), p.Spread("legs.front", sp * 0.7));
+            Around(v, rng, "legs.paws", p.Value("legs.paws"), sp);
+            Around(v, rng, "legs.claws", p.Value("legs.claws"), sp);
+            Around(v, rng, "tail.length", p.Value("tail.length"), sp);
+            Around(v, rng, "tail.thickness", p.Value("tail.thickness"), sp);
+            Around(v, rng, "tail.carriage", p.Value("tail.carriage"), sp);
+            Around(v, rng, "tail.curl", p.Value("tail.curl"), sp);
+            SetChoice(v, "tail.tip", PickWeighted(rng, p.Choice("tail.tip")));
+            SetChoice(v, "back.feature", PickWeighted(rng, p.Choice("back.feature")));
+            Around(v, rng, "back.size", p.Value("back.size"), sp);
         }
 
-        public override FamilyStyleHints StyleHints(string arch)
-        {
-            var h = new FamilyStyleHints
-            {
-                Materials = new Dictionary<string, double> { ["fur"] = 5, ["hide"] = 1 },
-                Patterns = new Dictionary<string, double> { ["none"] = 3, ["saddle"] = 1, ["dorsal"] = 1, ["spots"] = 1, ["stripes"] = 1 },
-                // natural animals: ivory, horn and dark keratin only (blue hooves looked wrong)
-                Accents = new Dictionary<string, double> { ["bone"] = 3, ["dark"] = 2.5 },
-                Coats = new[] { Coats.Brown(2), Coats.Tan(1.5), Coats.Grey(1), Coats.Black(0.8), Coats.Cream(0.6), Coats.Red(0.6), Coats.Golden(0.6), Coats.Chocolate(0.6) },
-                CountershadeMin = 0.25, CountershadeMax = 0.75,
-                Schemes = new Dictionary<string, double> { ["natural"] = 5, ["analogous"] = 2, ["monochrome"] = 1.5, ["complementary"] = 0.4, ["split"] = 0.3 },
-                SocksChance = 0.2, MaskChance = 0.08, PiebaldChance = 0.08,
-            };
-            switch (arch)
-            {
-                case "canine":
-                    // wolf grey, fox red, jackal tan, arctic white, black, golden retriever
-                    h.Coats = new[] { Coats.Grey(2.2), Coats.Red(1.6), Coats.Brown(1.5), Coats.Black(1.2), Coats.Tan(1.2), Coats.Cream(1.0), Coats.Golden(1.0), Coats.Slate(0.5), Coats.Vivid(0.12) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 3, ["saddle"] = 1.5, ["dorsal"] = 0.6, ["spots"] = 0.4, ["stripes"] = 0.3 };
-                    h.SocksChance = 0.3; h.MaskChance = 0.2; h.PiebaldChance = 0.15;
-                    break;
-                case "feline":
-                    // lion/leopard gold, tiger ginger, puma tan, panther black, snow leopard cream, grey cats
-                    h.Coats = new[] { Coats.Golden(2.2), Coats.Ginger(1.6), Coats.Tan(1.2), Coats.Grey(1.0), Coats.Black(1.0), Coats.Cream(0.8), Coats.Chocolate(0.4), Coats.Vivid(0.25) };
-                    h.Patterns = new Dictionary<string, double> { ["spots"] = 2, ["rosettes"] = 2, ["stripes"] = 2, ["none"] = 1.5 };
-                    h.SocksChance = 0.15; h.MaskChance = 0.05; h.PiebaldChance = 0.08;
-                    break;
-                case "bovine":
-                    h.Coats = new[] { Coats.Brown(2), Coats.Black(1.6), Coats.Red(1.2), Coats.Chocolate(1), Coats.Cream(1), Coats.Grey(0.8), Coats.Tan(0.8), Coats.Vivid(0.15) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 3, ["blotches"] = 1, ["dorsal"] = 0.5 };
-                    h.Materials = new Dictionary<string, double> { ["fur"] = 3, ["hide"] = 2 };
-                    h.PiebaldChance = 0.35; h.SocksChance = 0.2; h.MaskChance = 0.04;
-                    h.EnergyMax = 0.55; h.WeightMin = 0.6; h.WeightMax = 1.0;
-                    break;
-                case "equine":
-                    // bay, chestnut, black, dapple grey, palomino, cream, white; pinto and white socks are common
-                    h.Coats = new[] { Coats.Brown(2.2), Coats.Red(1.2), Coats.Chocolate(1.0), Coats.Black(1.2), Coats.Grey(1.0), Coats.Golden(0.8), Coats.Cream(0.8), Coats.Silver(0.4), Coats.Vivid(0.1) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 4, ["stripes"] = 0.7, ["spots"] = 0.5, ["dorsal"] = 0.3 };
-                    h.SocksChance = 0.4; h.MaskChance = 0.0; h.PiebaldChance = 0.22;
-                    h.EnergyMin = 0.45;
-                    break;
-                case "cervine":
-                    h.Coats = new[] { Coats.Brown(2), Coats.Tan(2), Coats.Red(1.2), Coats.Golden(0.8), Coats.Chocolate(0.6), Coats.Grey(0.5), Coats.Cream(0.3) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 2, ["spots"] = 1.5 };
-                    h.SocksChance = 0.15; h.MaskChance = 0.03; h.PiebaldChance = 0.05;
-                    h.WeightMax = 0.4;
-                    break;
-                case "ursine":
-                    // brown, black, polar white, panda (piebald with dark stockings and eye mask)
-                    h.Coats = new[] { Coats.Brown(2.5), Coats.Black(1.6), Coats.Chocolate(1.2), Coats.Cream(0.9), Coats.Golden(0.6), Coats.Grey(0.4), Coats.Vivid(0.15) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 5, ["saddle"] = 0.5 };
-                    h.SocksChance = 0.12; h.MaskChance = 0.12; h.PiebaldChance = 0.12;
-                    h.WeightMin = 0.6; h.WeightMax = 1.0; h.EnergyMax = 0.6;
-                    break;
-                case "rodent":
-                    h.Coats = new[] { Coats.Brown(2), Coats.Grey(1.6), Coats.Tan(1.2), Coats.Ginger(0.8), Coats.Cream(0.8), Coats.Black(0.6), Coats.Chocolate(0.6), Coats.Golden(0.5), Coats.Vivid(0.2) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 3, ["dorsal"] = 1, ["stripes"] = 0.5 };
-                    h.SocksChance = 0.12; h.MaskChance = 0.1; h.PiebaldChance = 0.15;
-                    h.EnergyMin = 0.55; h.WeightMax = 0.4;
-                    break;
-                case "boar":
-                    h.Coats = new[] { Coats.Brown(2), Coats.Black(1.6), Coats.Grey(1), Coats.Chocolate(1), Coats.Red(0.6), Coats.Pink(0.4), Coats.Tan(0.4) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 2, ["dorsal"] = 1, ["stripes"] = 1 };
-                    h.SocksChance = 0.08; h.PiebaldChance = 0.12;
-                    h.WeightMin = 0.5;
-                    break;
-                case "beast":
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 1, ["stripes"] = 1.5, ["spots"] = 1, ["mottled"] = 1, ["dorsal"] = 1, ["blotches"] = 0.6 };
-                    h.Materials = new Dictionary<string, double> { ["fur"] = 2, ["hide"] = 2, ["scales"] = 1 };
-                    h.Coats = new[] { Coats.Vivid(2.5), Coats.Muted(1.2), Coats.Teal(0.8), Coats.Violet(0.8), Coats.Crimson(0.8), Coats.Blue(0.8), Coats.Green(0.6), Coats.Grey(0.5), Coats.Black(0.5), Coats.Brown(0.5) };
-                    h.Accents = new Dictionary<string, double> { ["bone"] = 2, ["dark"] = 1.5, ["vivid"] = 1, ["gold"] = 0.5 };
-                    h.Schemes = new Dictionary<string, double> { ["natural"] = 2, ["analogous"] = 2, ["complementary"] = 1.2, ["split"] = 0.8, ["triadic"] = 0.6, ["monochrome"] = 1 };
-                    h.SocksChance = 0.15; h.MaskChance = 0.1; h.PiebaldChance = 0.05;
-                    h.GlowChance = 0.2;
-                    break;
-            }
-            return h;
-        }
-
+        public override FamilyStyleHints StyleHints(string arch) => Pack.StyleHints(arch);
         public override void AdjustSample(double[] values, Rng rng, string arch)
         {
             // glowing eyes only make sense with a glow gene
@@ -700,8 +477,8 @@ namespace PixelCreatures.Core.Families
             if (form == "bovine" || form == "boar" || (horns != "none" && (form == "beast" || form == "cervine"))) b.Rig.Action = ActionStyle.Slam;
             if (form == "ursine") b.Rig.Action = ActionStyle.Roar;
             b.Rig.Rest = RestStyle.LieDown;
-            b.Rig.Tuning["gait.walkDuty"] = 0.64;
-            b.Rig.Tuning["gait.runDuty"] = style == LegStyle.Unguligrade ? 0.38 : 0.34;
+            b.Rig.SetTune("gait.walkDuty", 0.64);
+            b.Rig.SetTune("gait.runDuty", style == LegStyle.Unguligrade ? 0.38 : 0.34);
             b.Metrics.LegLength = (hipH + shoulderH) * 0.5;
             b.Metrics.HipHeight = hipH;
             b.Metrics.BackHeight = Math.Max(hipH + hipR, shoulderH + chestR);

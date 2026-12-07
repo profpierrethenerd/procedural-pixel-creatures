@@ -304,7 +304,7 @@ namespace PixelCreatures.Core.Families
                     Name = "abdomen", Bones = new[] { ab0, ab1 }, Lengths = new[] { abL }, TotalLength = abL, Radii = new[] { abR, abR * 0.6 },
                     Stiffness = 0.85, RestPitch = new[] { 0.0 }, RestYaw = new[] { 0.0 }, Droop = 0.1,
                 };
-                b.Rig.Tuning["tail.gravity"] = 6;
+                b.Rig.SetTune("tail.gravity", 6);
                 if (g.GetChoice("tail.shape") == "stinger")
                 {
                     var st = b.Cone(body, ab1, Vec3.Zero, Math.Max(0.5, abR * 0.5), ab1, abDir * Math.Max(1.5, abR * 1.6), 0.3, MaterialSlot.Accent);
@@ -554,15 +554,15 @@ namespace PixelCreatures.Core.Families
             bool hover = insect || bat;
             b.Rig.Locomotion = LocomotionKind.Fly;
             b.Rig.LocomotionModule = "flight";
-            b.Rig.Tuning["flight.hover"] = hover ? 1 : 0;
-            b.Rig.Tuning["flight.flapHz"] = insect ? DMath.Lerp(7.5, 5.5, size) : (bat ? 4.2 : DMath.Lerp(4.2, 2.4, size));
+            b.Rig.SetTune("flight.hover", hover ? 1 : 0);
+            b.Rig.SetTune("flight.flapHz", insect ? DMath.Lerp(7.5, 5.5, size) : (bat ? 4.2 : DMath.Lerp(4.2, 2.4, size)));
             b.Rig.Altitude = hover ? Math.Max(8, hipH * 0.6 + baseL * 0.55) : Math.Max(10, hipH + baseL * 0.8);
-            b.Rig.Tuning["tail.gravity"] = b.Rig.Tune("tail.gravity", 15);
+            b.Rig.SetTune("tail.gravity", b.Rig.Tune("tail.gravity", 15));
             b.Rig.Action = insect ? (tail == "stinger" ? ActionStyle.Sting : ActionStyle.WingBuffet) : ActionStyle.WingBuffet;
             b.Rig.Rest = RestStyle.Perch;
-            b.Rig.Tuning["gait.walkDuty"] = 0.6;
-            b.Rig.Tuning["gait.runDuty"] = 0.4;
-            b.Rig.Tuning["rest.bodyHeight"] = Math.Max(bodyR * 0.9, 1.5);
+            b.Rig.SetTune("gait.walkDuty", 0.6);
+            b.Rig.SetTune("gait.runDuty", 0.4);
+            b.Rig.SetTune("rest.bodyHeight", Math.Max(bodyR * 0.9, 1.5));
             b.Metrics.LegLength = Math.Max(2.5, hipH);
             b.Metrics.HipHeight = hipH;
             b.Metrics.BackHeight = hipH + bodyR;

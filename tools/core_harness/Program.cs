@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using PixelCreatures.Core;
 
 namespace PixelCreatures.Harness
@@ -38,14 +39,33 @@ namespace PixelCreatures.Harness
                     Console.WriteLine($"Derived = {StableHash.Derive(123456789UL, "stream.anatomy")}UL");
                     Console.WriteLine($"exp1 bits = 0x{BitConverter.DoubleToInt64Bits(DMath.Exp(1.0)):X16}L");
                     var reg = Program.CreateRegistry();
+                    PixelCreatures.Tests.ContentBootstrap.EnsureLoaded(reg);
                     Console.WriteLine("Golden.Values:");
                     foreach (var (key, value) in PixelCreatures.Tests.CoreTests.GoldenValues(reg, new CreatureFactory(reg)))
                         Console.WriteLine($"            [\"{key}\"] = 0x{value:x16}UL,");
+                    Console.WriteLine("Golden.Sampling:");
+                    foreach (var (key, value) in PixelCreatures.Tests.CoreTests.SamplingGoldenValues(reg))
+                        Console.WriteLine($"            [\"{key}\"] = 0x{value:x16}UL,");
+                    return 0;
+                }
+                case "dump-schema":
+                {
+                    // dump-schema [outDir]  - writes the readable view of the gene schema and the tuning keys
+                    string dir = Path.GetFullPath(args.Length > 1 ? args[1] : "docs");
+                    Directory.CreateDirectory(dir);
+                    var schemaRegistry = Program.CreateRegistry();
+                    string genes = Path.Combine(dir, "GENE_SCHEMA.md");
+                    string keys = Path.Combine(dir, "TUNE_KEYS.md");
+                    File.WriteAllText(genes, PixelCreatures.Tests.SchemaDump.GenesMarkdown(schemaRegistry), new UTF8Encoding(false));
+                    File.WriteAllText(keys, PixelCreatures.Tests.SchemaDump.TuneKeysMarkdown(), new UTF8Encoding(false));
+                    Console.WriteLine($"wrote {genes}");
+                    Console.WriteLine($"wrote {keys}");
                     return 0;
                 }
                 default:
                     Console.WriteLine("CoreHarness test <outdir> [filter|all] [seedsPerFamily]");
-                    Console.WriteLine("CoreHarness goldens  (print deterministic baseline values)");
+                    Console.WriteLine("CoreHarness goldens       (print deterministic baseline values)");
+                    Console.WriteLine("CoreHarness dump-schema [dir]   (write docs/GENE_SCHEMA.md and docs/TUNE_KEYS.md)");
                     return command == "help" ? 0 : 1;
             }
         }

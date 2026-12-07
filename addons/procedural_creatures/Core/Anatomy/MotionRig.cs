@@ -6,6 +6,7 @@
 // compute animation. This keeps both sides replaceable.
 
 using System.Collections.Generic;
+using PixelCreatures.Core.Motion;
 
 namespace PixelCreatures.Core.Anatomy
 {
@@ -226,9 +227,23 @@ namespace PixelCreatures.Core.Anatomy
         public bool Upright;
         /// <summary>Default hover/swim altitude of the root (0 for ground creatures).</summary>
         public double Altitude;
-        /// <summary>Extra per family tuning values for motion modules.</summary>
+        /// <summary>
+        /// Extra per family tuning values for motion modules. Read through <see cref="Tune"/>,
+        /// written through <see cref="SetTune"/>. Every key is declared in TuneKeys.
+        /// </summary>
         public readonly Dictionary<string, double> Tuning = new Dictionary<string, double>();
 
         public double Tune(string key, double fallback) => Tuning.TryGetValue(key, out double v) ? v : fallback;
+
+        /// <summary>
+        /// Sets a tuning value, rejecting an unknown key (see TuneKeys) or a value outside the
+        /// declared range. This is what turns a misspelled key from a silently ignored feature into
+        /// a loud error. TuneKeys.AllowUnknown relaxes the check for third party extensions.
+        /// </summary>
+        public void SetTune(string key, double value)
+        {
+            if (!TuneKeys.AllowUnknown) TuneKeys.Check(key, value);
+            Tuning[key] = value;
+        }
     }
 }

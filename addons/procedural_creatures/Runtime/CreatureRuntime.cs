@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Godot;
 using PixelCreatures.Core;
+using PixelCreatures.Core.Content;
 using PixelCreatures.Core.Genetics;
 using PixelCreatures.Core.Serialization;
 
@@ -20,8 +21,91 @@ namespace PixelCreatures.Runtime
         private static CreatureFactory? _factory;
         private static GenomeSerializer? _serializer;
         private static readonly object Lock = new object();
+        private static bool _contentLoaded;
 
-        public static CreatureRegistry Registry => CreatureRegistry.Shared;
+        public static CreatureRegistry Registry
+        {
+            get
+            {
+                lock (Lock)
+                {
+                    var registry = CreatureRegistry.Shared;
+                    // families read their content pack while sampling, so it has to be in place first
+                    if (!_contentLoaded)
+                    {
+                        _contentLoaded = true;
+                        LoadContent(registry);
+                    }
+                    return registry;
+                }
+            }
+        }
+
+        /// <summary>Number of content packs loaded the last time LoadContent ran.</summary>
+        public static int LoadedContentPacks { get; private set; }
+
+        /// <summary>
+        /// Every shipped content pack: res://addons/&lt;addon&gt;/Content/*.json, addons sorted by name.
+        /// </summary>
+        public static List<string> ContentPaths()
+        {
+            var list = new List<string>();
+            if (!DirAccess.DirExistsAbsolute("res://addons")) return list;
+            var addons = new List<string>(DirAccess.GetDirectoriesAt("res://addons"));
+            addons.Sort(StringComparer.Ordinal);
+            foreach (var addon in addons)
+            {
+                string root = $"res://addons/{addon}/{CreatureContent.FolderName}";
+                if (!DirAccess.DirExistsAbsolute(root)) continue;
+                var files = new List<string>(DirAccess.GetFilesAt(root));
+                files.Sort(StringComparer.Ordinal);
+                foreach (var file in files)
+                    if (file.EndsWith(".json", StringComparison.Ordinal)) list.Add($"{root}/{file}");
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// Reads every content pack (the archetype priors and style hints of each family) and hands it to
+        /// the core. Safe to call again to pick up an edit without restarting. Uses Godot's FileAccess
+        /// rather than System.IO because an exported build keeps res:// inside its pack file, where it is
+        /// not a directory the operating system can open.
+        /// </summary>
+        public static int LoadContent() => LoadContent(CreatureRegistry.Shared);
+
+        private static int LoadContent(CreatureRegistry registry)
+        {
+            int loaded = 0;
+            var problems = new List<string>();
+            foreach (var path in ContentPaths())
+            {
+                using var file = Godot.FileAccess.Open(path, Godot.FileAccess.ModeFlags.Read);
+                if (file == null)
+                {
+                    problems.Add($"{path}: cannot be read ({Godot.FileAccess.GetOpenError()})");
+                    continue;
+                }
+                try
+                {
+                    CreatureContent.Load(file.GetAsText(), path, registry);
+                    loaded++;
+                }
+                catch (ContentException e)
+                {
+                    problems.Add(e.Message);
+                }
+            }
+            LoadedContentPacks = loaded;
+            if (problems.Count > 0)
+                GD.PushError(string.Join("\n", problems));
+            if (loaded == 0)
+                GD.PushError("No creature content packs were loaded. Families whose sampling data lives in a " +
+                             $"pack cannot sample a genome until it is present. Expected them under " +
+                             $"res://addons/*/{CreatureContent.FolderName}/.");
+            else
+                GD.Print($"Creature content: {loaded} pack(s) loaded ({string.Join(", ", CreatureContent.FamilyIds)}).");
+            return loaded;
+        }
 
         public static CreatureFactory Factory
         {

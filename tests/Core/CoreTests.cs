@@ -5,9 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Text.Json.Nodes;
 using PixelCreatures.Core;
 using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Core.Content;
 using PixelCreatures.Core.Genetics;
 using PixelCreatures.Core.Motion;
 using PixelCreatures.Core.Rendering;
@@ -19,6 +21,7 @@ namespace PixelCreatures.Tests
     {
         public static void RunAll(TestRunner r, CreatureRegistry registry, int seedsPerFamily = 100)
         {
+            ContentBootstrap.EnsureLoaded(registry);
             var factory = new CreatureFactory(registry);
             r.Run("math.deterministic_kernels", ctx => DeterministicMath(ctx));
             r.Run("random.golden_sequences", ctx => RandomGolden(ctx));
@@ -37,6 +40,9 @@ namespace PixelCreatures.Tests
             r.Run("motion.states_and_directions_stay_in_canvas", ctx => CanvasSafety(ctx, registry, factory));
             r.Run("motion.turning_in_place_reorients_body", ctx => TurnInPlace(ctx, registry, factory));
             r.Run("anatomy.extreme_genes_build_move_and_render", ctx => ExtremeGenes(ctx, registry, factory));
+            r.Run("motion.tuning_keys_are_declared_and_in_range", ctx => TuneKeyCoverage(ctx, registry, factory));
+            r.Run("genome.archetype_sampling_golden", ctx => SamplingGolden(ctx, registry));
+            r.Run("content.packs_round_trip_and_reject_nonsense", ctx => ContentPacks(ctx, registry));
         }
 
         // ------------------------------------------------------------------ math & random
@@ -390,6 +396,214 @@ namespace PixelCreatures.Tests
             }
         }
 
+        /// <summary>
+        /// Digest of everything a family samples: for every archetype, the full genome at several
+        /// seeds. Archetype priors and style hints are data (see the content packs), so this pins the
+        /// result of sampling them and makes it impossible to move a number out of the code - or edit
+        /// a content file - without noticing that a creature changed. Regenerate with: CoreHarness goldens
+        /// </summary>
+        public static IEnumerable<(string key, ulong value)> SamplingGoldenValues(CreatureRegistry reg)
+        {
+            ulong[] seeds = { 1, 7, 2024, 99991 };
+            foreach (var f in reg.Families)
+            {
+                var archetypes = f.Archetypes.Select(a => a.Id).OrderBy(x => x, StringComparer.Ordinal).ToList();
+                foreach (var arch in archetypes)
+                {
+                    ulong h = StableHash.Fnv1a64(f.Id + "/" + arch);
+                    foreach (ulong seed in seeds)
+                        h = StableHash.Combine(h, GenomeFactory.Sample(f, seed, arch).ContentHash);
+                    yield return ($"sampling:{f.Id}:{arch}", h);
+                }
+            }
+        }
+
+        private static void SamplingGolden(TestContext ctx, CreatureRegistry reg)
+        {
+            var values = SamplingGoldenValues(reg).ToList();
+            int checkedCount = 0;
+            foreach (var (key, value) in values)
+            {
+                if (!Golden.Sampling.TryGetValue(key, out ulong golden)) { ctx.Note($"no golden value for {key}"); continue; }
+                ctx.Equal(golden, value, $"golden {key}");
+                checkedCount++;
+            }
+            ctx.Metric("samplingGoldenChecked", checkedCount);
+            ctx.Note("values: " + string.Join(" ", values.Select(v => $"{v.key}={v.value:x16}")));
+        }
+
+        /// <summary>
+        /// Every tuning value a family writes must be a declared key (see TuneKeys) with a value
+        /// inside its declared range. This is what catches a misspelled key, which used to be stored
+        /// silently under a name no motion module ever reads.
+        /// </summary>
+        private static void TuneKeyCoverage(TestContext ctx, CreatureRegistry reg, CreatureFactory factory)
+        {
+            var problems = new List<string>();
+            int values = 0;
+            ulong[] seeds = { 1, 2024, 777 };
+            foreach (var f in reg.Families)
+            {
+                foreach (ulong seed in seeds)
+                {
+                    var model = factory.Build(GenomeFactory.Sample(f, seed));
+                    foreach (var kv in model.Anatomy.Rig.Tuning)
+                    {
+                        values++;
+                        foreach (var problem in TuneKeys.ValidateAll(new[] { kv }))
+                            problems.Add($"{f.Id} seed {seed}: {problem}");
+                    }
+                }
+            }
+            ctx.True(values > 0, "no family wrote a tuning value");
+            ctx.True(problems.Count == 0, string.Join("; ", problems));
+            ctx.Metric("tuningValuesChecked", values);
+            ctx.Metric("tuningKeysDeclared", TuneKeys.Count);
+        }
+
+        // ------------------------------------------------------------------ content packs
+
+        /// <summary>
+        /// Every loaded content pack survives being written out and read back unchanged, and the loader
+        /// refuses a pack that names something that does not exist. The second half matters most: an
+        /// unknown gene id is dropped in silence by SharedGenes.Set, so without this a typo in a data
+        /// file would simply do nothing and nobody would notice.
+        /// </summary>
+        private static void ContentPacks(TestContext ctx, CreatureRegistry reg)
+        {
+            ctx.True(CreatureContent.Count > 0, "no content packs were loaded");
+
+            foreach (var familyId in CreatureContent.FamilyIds)
+            {
+                if (!CreatureContent.TryGet(familyId, out var pack)) continue;
+                var family = reg.GetFamily(familyId);
+                string json = ContentWriter.ToJson(pack);
+                var reloaded = ContentLoader.Load(json, $"{familyId} round trip", family);
+                ctx.Equal(pack.ArchetypeIds.Count, reloaded.ArchetypeIds.Count, $"{familyId}: archetype count after a round trip");
+                ctx.Equal(pack.ScalarGenes.Count, reloaded.ScalarGenes.Count, $"{familyId}: scalar gene count");
+                ctx.Equal(pack.ChoiceGenes.Count, reloaded.ChoiceGenes.Count, $"{familyId}: choice gene count");
+
+                foreach (var arch in pack.ArchetypeIds)
+                {
+                    var a = pack.Archetype(arch);
+                    var b = reloaded.Archetype(arch);
+                    foreach (var gene in pack.ScalarGenes)
+                        ctx.True(a.Value(gene, double.NaN) == b.Value(gene, double.NaN),
+                            $"{familyId}.{arch}.{gene}: the value changed through a write and read");
+                    foreach (var gene in pack.ChoiceGenes)
+                    {
+                        var ca = a.Choice(gene);
+                        var cb = b.Choice(gene);
+                        ctx.Equal(ca == null, cb == null, $"{familyId}.{arch}.{gene}: the choice appeared or vanished");
+                        if (ca == null || cb == null) continue;
+                        ctx.Equal(ca.Count, cb.Count, $"{familyId}.{arch}.{gene}: option count");
+                        for (int i = 0; i < ca.Count; i++)
+                        {
+                            ctx.Equal(ca.OptionIds[i], cb.OptionIds[i], $"{familyId}.{arch}.{gene}: option order at {i}");
+                            ctx.True(ca.Weights[i] == cb.Weights[i], $"{familyId}.{arch}.{gene}[{i}]: weight changed");
+                        }
+                    }
+                    string? hintDifference = HintsDiffer(pack.StyleHints(arch), reloaded.StyleHints(arch));
+                    ctx.True(hintDifference == null, $"{familyId}.{arch}: {hintDifference}");
+                }
+            }
+
+            // the loader must reject a pack whose keys, options or names are not real
+            var quad = reg.GetFamily("quadruped");
+            ContentLoader.Load(MinimalPack(quad, "size", "0.5", "head.ears", "[[\"pointed\", 1.0]]"), "valid pack", quad);
+            RejectsPack(ctx, quad, "unknown scalar gene", MinimalPack(quad, "sizez", "0.5", "head.ears", "[[\"pointed\",1.0]]"), "sizez");
+            RejectsPack(ctx, quad, "unknown choice gene", MinimalPack(quad, "size", "0.5", "head.earz", "[[\"pointed\",1.0]]"), "head.earz");
+            RejectsPack(ctx, quad, "unknown option", MinimalPack(quad, "size", "0.5", "head.ears", "[[\"pointy\",1.0]]"), "pointy");
+            RejectsPack(ctx, quad, "duplicate option", MinimalPack(quad, "size", "0.5", "head.ears", "[[\"pointed\",1.0],[\"pointed\",1.0]]"), "listed twice");
+            RejectsPack(ctx, quad, "all weights zero", MinimalPack(quad, "size", "0.5", "head.ears", "[[\"pointed\",0.0]]"), "all weights are zero");
+            RejectsPack(ctx, quad, "choice gene used as a scalar", MinimalPack(quad, "head.ears", "0.5", "size", "[[\"pointed\",1.0]]"), "is a choice gene");
+            RejectsPack(ctx, quad, "missing archetype", MinimalPack(quad, "size", "0.5", "head.ears", "[[\"pointed\",1.0]]", skipArchetype: "feline"), "feline");
+            RejectsPack(ctx, quad, "unknown family", MinimalPack(quad, "size", "0.5", "head.ears", "[[\"pointed\",1.0]]", familyId: "biped"), "loaded for family");
+            RejectsPack(ctx, quad, "unknown coat", MinimalPack(quad, "size", "0.5", "head.ears", "[[\"pointed\",1.0]]",
+                extra: "\"styleHints\": {\"base\": {\"coats\": [[\"browne\", 1.0]]}},"), "not a known coat");
+            RejectsPack(ctx, quad, "unknown style hint", MinimalPack(quad, "size", "0.5", "head.ears", "[[\"pointed\",1.0]]",
+                extra: "\"styleHints\": {\"base\": {\"soxChance\": 0.2}},"), "not a style hint");
+            ctx.Metric("packsChecked", CreatureContent.Count);
+        }
+
+        /// <summary>A tiny but valid pack: one scalar gene and one choice gene for every archetype.</summary>
+        private static string MinimalPack(ICreatureFamily family, string scalarGene, string scalarValue,
+            string choiceGene, string choiceOptions, string? familyId = null, string extra = "", string? skipArchetype = null)
+        {
+            var sb = new StringBuilder();
+            sb.Append("{\n  \"format\": \"").Append(ContentLoader.FormatId).Append("\",\n");
+            sb.Append("  \"formatVersion\": ").Append(ContentLoader.FormatVersion).Append(",\n");
+            sb.Append("  \"family\": \"").Append(familyId ?? family.Id).Append("\",\n");
+            if (extra.Length > 0) sb.Append("  ").Append(extra).Append('\n');
+            sb.Append("  \"scalarGenes\": [\"").Append(scalarGene).Append("\"],\n");
+            sb.Append("  \"choiceGenes\": [\"").Append(choiceGene).Append("\"],\n");
+            sb.Append("  \"archetypes\": {\n");
+            foreach (var a in family.Archetypes)
+            {
+                if (a.Id == skipArchetype) continue;
+                sb.Append("    \"").Append(a.Id).Append("\": { \"").Append(scalarGene).Append("\": ").Append(scalarValue)
+                  .Append(", \"").Append(choiceGene).Append("\": ").Append(choiceOptions).Append(" },\n");
+            }
+            sb.Append("  }\n}\n");
+            return sb.ToString();
+        }
+
+        private static void RejectsPack(TestContext ctx, ICreatureFamily family, string what, string json, string expectedText)
+        {
+            try
+            {
+                ContentLoader.Load(json, what, family);
+            }
+            catch (ContentException e)
+            {
+                string all = string.Join(" | ", e.Problems);
+                if (all.IndexOf(expectedText, StringComparison.Ordinal) < 0)
+                    throw new TestFailure($"{what}: rejected, but no problem mentions '{expectedText}'. Problems: {all}");
+                return;
+            }
+            throw new TestFailure($"{what}: the pack was accepted but should have been rejected (expected a problem mentioning '{expectedText}')");
+        }
+
+        /// <summary>Null when the two hint sets are identical, otherwise what differs.</summary>
+        private static string? HintsDiffer(FamilyStyleHints a, FamilyStyleHints b)
+        {
+            var da = StyleHintData.FromHints(a);
+            var db = StyleHintData.FromHints(b);
+            foreach (var name in StyleHintData.ScalarNames)
+            {
+                double x = da.Numbers[name], y = db.Numbers[name];
+                if (x != y) return $"style hint '{name}' changed through a write and read: {x} -> {y}";
+            }
+            var ca = da.CoatWeights;
+            var cb = db.CoatWeights;
+            if ((ca?.Count ?? 0) != (cb?.Count ?? 0)) return "coat count changed";
+            if (ca != null && cb != null)
+            {
+                for (int i = 0; i < ca.Count; i++)
+                {
+                    if (ca[i].Coat != cb[i].Coat) return $"coat {i} changed: {ca[i].Coat} -> {cb[i].Coat}";
+                    if (ca[i].Weight != cb[i].Weight) return $"coat weight {i} changed: {ca[i].Weight} -> {cb[i].Weight}";
+                }
+            }
+            return MapDiffer("materials", da.Materials, db.Materials)
+                ?? MapDiffer("patterns", da.Patterns, db.Patterns)
+                ?? MapDiffer("accents", da.Accents, db.Accents)
+                ?? MapDiffer("schemes", da.Schemes, db.Schemes);
+        }
+
+        private static string? MapDiffer(string name, IReadOnlyDictionary<string, double>? a, IReadOnlyDictionary<string, double>? b)
+        {
+            int countA = a?.Count ?? 0, countB = b?.Count ?? 0;
+            if (countA != countB) return $"{name} count changed through a write and read: {countA} -> {countB}";
+            if (a == null || b == null) return null;
+            foreach (var kv in a)
+            {
+                if (!b.TryGetValue(kv.Key, out double v)) return $"{name} lost '{kv.Key}'";
+                if (v != kv.Value) return $"{name}.{kv.Key} changed: {kv.Value} -> {v}";
+            }
+            return null;
+        }
+
         private static void RenderDeterminism(TestContext ctx, CreatureRegistry reg, CreatureFactory factory)
         {
             foreach (var f in reg.Families)
@@ -733,6 +947,73 @@ namespace PixelCreatures.Tests
         public static readonly uint[] Pcg42 = { 1210624746u, 4125136630u, 2074946571u, 3309376910u };
         public static readonly ulong Fnv = 114984965007321940UL;
         public static readonly ulong Derived = 16299427822044037963UL;
+        /// <summary>
+        /// Archetype sampling digest per family (all archetypes, four seeds each). Guards the content
+        /// packs: regenerate with "CoreHarness goldens" after an intended change of a prior.
+        /// </summary>
+        public static readonly Dictionary<string, ulong> Sampling = new Dictionary<string, ulong>(StringComparer.Ordinal)
+        {
+            ["sampling:quadruped:beast"] = 0x71604886a1604053UL,
+            ["sampling:quadruped:boar"] = 0xdb3e3b41bfa6706aUL,
+            ["sampling:quadruped:bovine"] = 0x592a5a17bf43777aUL,
+            ["sampling:quadruped:canine"] = 0x1ec3ff7230e44f1fUL,
+            ["sampling:quadruped:cervine"] = 0x675cde61464fa4b0UL,
+            ["sampling:quadruped:equine"] = 0x9197391ef5d004bdUL,
+            ["sampling:quadruped:feline"] = 0xb8fd142bd3cd6209UL,
+            ["sampling:quadruped:rodent"] = 0xde107681d7e89992UL,
+            ["sampling:quadruped:ursine"] = 0x3d066a3d76f4baa0UL,
+            ["sampling:biped:dwarf"] = 0x36bac0ffa2213c16UL,
+            ["sampling:biped:goblin"] = 0xfd1b828680c0b41cUL,
+            ["sampling:biped:golem"] = 0x80fba96eeb37bd25UL,
+            ["sampling:biped:imp"] = 0xd77ec69feb8af713UL,
+            ["sampling:biped:kobold"] = 0x49cc4b22b50b216fUL,
+            ["sampling:biped:ogre"] = 0x81ed695d8570339cUL,
+            ["sampling:biped:orc"] = 0x3adc6ea6020ca07eUL,
+            ["sampling:biped:troll"] = 0xac5808926f5a5345UL,
+            ["sampling:biped:yeti"] = 0xe47693e70c8f2911UL,
+            ["sampling:reptile:crocodile"] = 0x7de0f8c5977fc97aUL,
+            ["sampling:reptile:dragon"] = 0xfed94138e1bbff61UL,
+            ["sampling:reptile:drake"] = 0xaf4abc376c5624faUL,
+            ["sampling:reptile:lizard"] = 0x344fc37785401357UL,
+            ["sampling:reptile:salamander"] = 0x342b0a6cdaeb3a2fUL,
+            ["sampling:reptile:tortoise"] = 0x17e94af41e5fd2a3UL,
+            ["sampling:arthropod:ant"] = 0x4201b5a725c1a6b6UL,
+            ["sampling:arthropod:beetle"] = 0x3719f06b555004beUL,
+            ["sampling:arthropod:crab"] = 0x17b00bea894d7b73UL,
+            ["sampling:arthropod:mantis"] = 0x2468757c7c673472UL,
+            ["sampling:arthropod:scorpion"] = 0x7f426b076ac8c518UL,
+            ["sampling:arthropod:spider"] = 0xe8cf8b1b33f3b7c5UL,
+            ["sampling:winged:bat"] = 0x470a5c8915c294abUL,
+            ["sampling:winged:dragonfly"] = 0xa0219ae671a01176UL,
+            ["sampling:winged:moth"] = 0x2383e0166969753bUL,
+            ["sampling:winged:owl"] = 0xe996b281081e6d65UL,
+            ["sampling:winged:raptor"] = 0x4d4ca1bc81cd5acaUL,
+            ["sampling:winged:songbird"] = 0x977cd307bb4f9997UL,
+            ["sampling:serpent:cobra"] = 0xa363ce876472f350UL,
+            ["sampling:serpent:constrictor"] = 0xd7e1e103359d424cUL,
+            ["sampling:serpent:sandworm"] = 0x74f66f336622ee1fUL,
+            ["sampling:serpent:snake"] = 0x68f5fb565b83bfecUL,
+            ["sampling:serpent:viper"] = 0x735d6a65ee50b28aUL,
+            ["sampling:serpent:worm"] = 0xcc69012adb97aa48UL,
+            ["sampling:aquatic:angler"] = 0x41d14ad69834f4c6UL,
+            ["sampling:aquatic:eel"] = 0x39743ad03bfe5f96UL,
+            ["sampling:aquatic:puffer"] = 0xcbb2d12448fb0520UL,
+            ["sampling:aquatic:ray"] = 0xe7d6f9e4a588dda8UL,
+            ["sampling:aquatic:reef"] = 0x761dbfe9db0779f8UL,
+            ["sampling:aquatic:shark"] = 0x2acdc77be1f3853cUL,
+            ["sampling:amorphous:beholder"] = 0x7112ddd7c33c4f21UL,
+            ["sampling:amorphous:jelly"] = 0x48c503dd4335481dUL,
+            ["sampling:amorphous:octopus"] = 0xbd7879be830e2393UL,
+            ["sampling:amorphous:ooze"] = 0x9d4c0e8fe166bdb4UL,
+            ["sampling:amorphous:slime"] = 0xb4783fb9f65d381fUL,
+            ["sampling:amorphous:wisp"] = 0x54fb39e00d582ac3UL,
+            ["sampling:plantfolk:bloom"] = 0x41af156930ae14eaUL,
+            ["sampling:plantfolk:cactus"] = 0x25c52c3bab8e96b7UL,
+            ["sampling:plantfolk:flytrap"] = 0x30168ebd611f287aUL,
+            ["sampling:plantfolk:mandrake"] = 0x8fff7ec06ab1e0adUL,
+            ["sampling:plantfolk:mushroom"] = 0x6c957a8b462ad6ebUL,
+            ["sampling:plantfolk:sapling"] = 0x875e264793372b97UL,
+        };
         /// <summary>Regenerate with: CoreHarness goldens (after an intended change of generation rules).</summary>
         public static readonly Dictionary<string, ulong> Values = new Dictionary<string, ulong>(StringComparer.Ordinal)
         {

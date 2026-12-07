@@ -548,10 +548,10 @@ namespace PixelCreatures.Plantfolk
                 _ => ActionStyle.Spray,
             };
             b.Rig.Rest = RestStyle.SitSlump;
-            b.Rig.Tuning["rest.bodyHeight"] = Math.Max(1.5, trunkR * 0.6);
-            b.Rig.Tuning["gait.walkDuty"] = 0.66;
-            b.Rig.Tuning["gait.runDuty"] = 0.45;
-            b.Rig.Tuning["gait.gallop"] = 0;
+            b.Rig.SetTune("rest.bodyHeight", Math.Max(1.5, trunkR * 0.6));
+            b.Rig.SetTune("gait.walkDuty", 0.66);
+            b.Rig.SetTune("gait.runDuty", 0.45);
+            b.Rig.SetTune("gait.gallop", 0);
             b.Metrics.LegLength = Math.Max(3, legLen);
             b.Metrics.HipHeight = hipH;
             b.Metrics.BackHeight = C.Y;
@@ -645,7 +645,7 @@ namespace PixelCreatures.Plantfolk
             b.Rig.Jaw = jaw;
             b.Rig.JawOpenMax = 0.9;
             b.Rig.Neck = new ChainRig { Name = "neck", Bones = new[] { stalk, head }, Lengths = new[] { size * 0.9 }, TotalLength = size * 0.9 };
-            b.Rig.Tuning["idle.jaw"] = 0.15;
+            b.Rig.SetTune("idle.jaw", 0.15);
             return head;
         }
     }

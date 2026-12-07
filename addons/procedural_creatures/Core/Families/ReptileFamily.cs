@@ -538,7 +538,7 @@ namespace PixelCreatures.Core.Families
             b.Rig.LocomotionModule = winged ? "flight" : "legged";
             if (winged)
             {
-                b.Rig.Tuning["flight.flapHz"] = DMath.Lerp(2.6, 1.6, size);
+                b.Rig.SetTune("flight.flapHz", DMath.Lerp(2.6, 1.6, size));
                 b.Rig.Altitude = Math.Max(12, hipH + baseL * 0.9);
             }
             b.Rig.Action = form switch
@@ -551,10 +551,10 @@ namespace PixelCreatures.Core.Families
                 _ => tip == "club" || tip == "spade" ? ActionStyle.TailSwipe : ActionStyle.Bite,
             };
             b.Rig.Rest = RestStyle.LieDown;
-            b.Rig.Tuning["gait.walkDuty"] = sprawl ? 0.7 : 0.64;
-            b.Rig.Tuning["gait.runDuty"] = sprawl ? 0.45 : 0.36;
-            b.Rig.Tuning["gait.gallop"] = sprawl || form == "tortoise" ? 0 : 0.6;
-            b.Rig.Tuning["rest.bodyHeight"] = Math.Max(R * 0.95, 1.5);
+            b.Rig.SetTune("gait.walkDuty", sprawl ? 0.7 : 0.64);
+            b.Rig.SetTune("gait.runDuty", sprawl ? 0.45 : 0.36);
+            b.Rig.SetTune("gait.gallop", sprawl || form == "tortoise" ? 0 : 0.6);
+            b.Rig.SetTune("rest.bodyHeight", Math.Max(R * 0.95, 1.5));
             b.Metrics.LegLength = Math.Max(hipH, 3) * (sprawl ? 1.3 : 1.0);
             b.Metrics.HipHeight = hipH;
             b.Metrics.BackHeight = hipH + R;
