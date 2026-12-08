@@ -2,6 +2,8 @@
 
 using System;
 using Godot;
+using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Runtime;
 
 namespace PixelCreatures.Workshop
 {
@@ -86,6 +88,32 @@ namespace PixelCreatures.Workshop
             var b = new Button { Text = text, TooltipText = tooltip, FocusMode = Control.FocusModeEnum.None };
             b.Pressed += onPressed;
             return b;
+        }
+
+        /// <summary>
+        /// One button per action in a creature's catalogue. Unavailable actions are disabled and
+        /// carry the missing body part as their tooltip, so the reason stays visible on hover.
+        /// </summary>
+        public static Button[] ActionButtons(CreatureActor actor, string defaultTooltip)
+        {
+            var rig = actor.Model?.Anatomy.Rig;
+            if (rig == null) return Array.Empty<Button>();
+            var buttons = new Button[12];
+            int n = 0;
+            foreach (var entry in rig.ActionCatalogue())
+            {
+                var e = entry;
+                bool isDefault = e.Style == rig.Action;
+                string tip = e.Available
+                    ? (isDefault ? $"{defaultTooltip} (default action)" : ActionStyles.Label(e.Style))
+                    : $"Not possible: no {e.MissingPart}";
+                var b = Button(ActionStyles.Label(e.Style), () => actor.TriggerAction(e.Style), tip);
+                b.Disabled = !e.Available;
+                b.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                buttons[n++] = b;
+            }
+            Array.Resize(ref buttons, n);
+            return buttons;
         }
 
         public static Button Toggle(string text, bool initial, Action<bool> onToggled, string tooltip = "")

@@ -550,6 +550,8 @@ namespace PixelCreatures.Core.Families
                 "dragon" => winged ? ActionStyle.WingBuffet : ActionStyle.Roar,
                 _ => tip == "club" || tip == "spade" ? ActionStyle.TailSwipe : ActionStyle.Bite,
             };
+            // Slam is the head-charge every reptile can attempt, not just its default.
+            b.Rig.ActionCatalogueStyles = new[] { ActionStyle.Bite, ActionStyle.Roar, ActionStyle.Slam, ActionStyle.TailSwipe, ActionStyle.WingBuffet };
             b.Rig.Rest = RestStyle.LieDown;
             b.Rig.SetTune("gait.walkDuty", sprawl ? 0.7 : 0.64);
             b.Rig.SetTune("gait.runDuty", sprawl ? 0.45 : 0.36);

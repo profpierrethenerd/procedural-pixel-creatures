@@ -393,6 +393,8 @@ namespace PixelCreatures.Core.Families
             b.Rig.SetTune("serpent.wavelength", L * DMath.Lerp(0.45, 0.62, g.Get("body.thickness")));
             b.Rig.SetTune("serpent.amplitude", L * DMath.Lerp(0.1, 0.065, g.Get("body.thickness")));
             b.Rig.Action = maw ? ActionStyle.Slam : ActionStyle.Bite;
+            // a maw-head serpent slams rather than bites; a jawed one can still coil-slam its head into prey
+            b.Rig.ActionCatalogueStyles = new[] { ActionStyle.Bite, ActionStyle.Slam, ActionStyle.TailSwipe };
             b.Rig.Rest = RestStyle.Coil;
             b.Metrics.LegLength = Math.Max(3, R * 3);
             b.Metrics.HipHeight = R;

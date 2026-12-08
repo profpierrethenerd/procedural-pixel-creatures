@@ -182,6 +182,45 @@ namespace PixelCreatures.Core.Anatomy
         Rear,
     }
 
+    /// <summary>
+    /// One step of a creature's action catalogue: the style, whether this particular creature can
+    /// perform it, and - when it cannot - the body part it is missing, so a UI can grey the button
+    /// out and say why. The family decides which styles appear at all (the catalogue); the finished
+    /// anatomy decides availability. The family's default (MotionRig.Action) is always in it and
+    /// always available.
+    /// </summary>
+    public readonly record struct CreatureAction(ActionStyle Style, bool Available, string? MissingPart);
+
+    /// <summary>Display names and catalogue helpers for <see cref="ActionStyle"/>.</summary>
+    public static class ActionStyles
+    {
+        /// <summary>Human readable button label for a style.</summary>
+        public static string Label(ActionStyle style) => style switch
+        {
+            ActionStyle.Bite => "Bite",
+            ActionStyle.Roar => "Roar",
+            ActionStyle.Slam => "Slam",
+            ActionStyle.Pounce => "Pounce",
+            ActionStyle.Strike => "Strike",
+            ActionStyle.PincerSnap => "Pincer snap",
+            ActionStyle.Sting => "Sting",
+            ActionStyle.WingBuffet => "Wing buffet",
+            ActionStyle.TentacleLash => "Tentacle lash",
+            ActionStyle.TailSwipe => "Tail swipe",
+            ActionStyle.Spray => "Spray",
+            ActionStyle.Rear => "Rear up",
+            _ => style.ToString(),
+        };
+
+        /// <summary>All twelve styles, in enum order.</summary>
+        public static readonly ActionStyle[] All =
+        {
+            ActionStyle.Bite, ActionStyle.Roar, ActionStyle.Slam, ActionStyle.Pounce,
+            ActionStyle.Strike, ActionStyle.PincerSnap, ActionStyle.Sting, ActionStyle.WingBuffet,
+            ActionStyle.TentacleLash, ActionStyle.TailSwipe, ActionStyle.Spray, ActionStyle.Rear,
+        };
+    }
+
     public enum RestStyle : byte
     {
         LieDown,
@@ -217,7 +256,21 @@ namespace PixelCreatures.Core.Anatomy
         public int Tongue = -1;
         public double TongueLength;
         public LocomotionKind Locomotion;
+        /// <summary>The family's default action: what Space, wandering NPCs and exports trigger.</summary>
         public ActionStyle Action;
+        /// <summary>
+        /// The action styles this creature's family offers (its catalogue). Set by the family beside
+        /// <see cref="Action"/>; availability within the catalogue is derived from the built anatomy.
+        /// Empty means "just the default".
+        /// </summary>
+        public ActionStyle[] ActionCatalogueStyles = System.Array.Empty<ActionStyle>();
+        /// <summary>
+        /// Explicit anatomical capabilities that are not visible in the rig: Spray needs a spray
+        /// nozzle/gland and Sting needs a venom stinger, neither of which the pose system can see.
+        /// Families set these while building; ActionCatalogue reads them. Unset = cannot.
+        /// </summary>
+        public bool CanSpray;
+        public bool CanSting;
         public RestStyle Rest;
         /// <summary>Id of the locomotion module (registry key). Empty = default for Locomotion.</summary>
         public string LocomotionModule = string.Empty;
@@ -244,6 +297,68 @@ namespace PixelCreatures.Core.Anatomy
         {
             if (!TuneKeys.AllowUnknown) TuneKeys.Check(key, value);
             Tuning[key] = value;
+        }
+
+        /// <summary>
+        /// The creature's action catalogue: every style its family offers, marked available or not
+        /// according to the anatomy actually built (jaw bone, wings, tentacles, front legs, arms,
+        /// grippers, a tail - plus the explicit CanSpray/CanSting capabilities). Styles are returned
+        /// in enum order; unavailable ones carry the missing body part as the reason.
+        /// </summary>
+        public List<CreatureAction> ActionCatalogue(ActionStyle[] catalogue)
+        {
+            var result = new List<CreatureAction>(catalogue.Length);
+            foreach (var style in catalogue) result.Add(Describe(style));
+            return result;
+        }
+
+        /// <summary>This creature's family catalogue with availability filled in (see the other overload).</summary>
+        public List<CreatureAction> ActionCatalogue()
+        {
+            var styles = ActionCatalogueStyles.Length > 0 ? ActionCatalogueStyles : new[] { Action };
+            var result = new List<CreatureAction>(styles.Length);
+            bool hasDefault = false;
+            foreach (var style in styles)
+            {
+                result.Add(Describe(style));
+                if (style == Action) hasDefault = true;
+            }
+            if (!hasDefault) result.Insert(0, Describe(Action));
+            return result;
+        }
+
+        /// <summary>Availability of one style for this rig, with the missing part when unavailable.</summary>
+        public CreatureAction Describe(ActionStyle style)
+        {
+            // The default action must never be greyed out: Space, NPCs and exports rely on it.
+            if (style == Action) return new CreatureAction(style, true, null);
+            string? missing = style switch
+            {
+                ActionStyle.Bite => Jaw < 0 ? "a jaw" : null,
+                ActionStyle.Roar => Jaw < 0 ? "a jaw" : null,
+                ActionStyle.Slam => Head < 0 && Chest < 0 ? "a head or chest" : null,
+                ActionStyle.Pounce => !HasFrontLegs() ? "front legs" : null,
+                ActionStyle.Strike => Arms.Count == 0 ? "arms" : null,
+                ActionStyle.PincerSnap => Grippers.Count == 0 ? "pincers" : null,
+                ActionStyle.Sting => CanSting ? null : "a venom stinger",
+                ActionStyle.WingBuffet => Wings.Count == 0 ? "wings" : null,
+                ActionStyle.TentacleLash => Tentacles.Count == 0 ? "tentacles" : null,
+                ActionStyle.TailSwipe => Tail == null && Body == null ? "a tail" : null,
+                ActionStyle.Spray => CanSpray ? null : "a spray nozzle",
+                ActionStyle.Rear => !HasFrontLegs() ? "front legs" : null,
+                _ => null,
+            };
+            return new CreatureAction(style, missing == null, missing);
+        }
+
+        /// <summary>True when the style can be performed by this creature.</summary>
+        public bool CanPerform(ActionStyle style) => Describe(style).Available;
+
+        private bool HasFrontLegs()
+        {
+            foreach (var leg in Legs) if (leg.Pair == 0 && !leg.IsArm) return true;
+            foreach (var arm in Arms) if (arm.Pair == 0) return true;
+            return false;
         }
     }
 }

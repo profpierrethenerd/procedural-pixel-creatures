@@ -37,6 +37,8 @@ namespace PixelCreatures.Plantfolk
         };
         public static readonly (string, string)[] Crowns = { ("none", "None"), ("tuft", "Tuft"), ("foliage", "Foliage"), ("cap", "Cap"), ("flower", "Flower"), ("trap", "Trap") };
         public static readonly (string, string)[] ArmKinds = { ("none", "None"), ("twigs", "Twigs"), ("vines", "Vines"), ("leaves", "Leaves") };
+        /// <summary>Actions every plantfolk can attempt; availability depends on the anatomy built.</summary>
+        public static readonly ActionStyle[] ActionCatalogue = { ActionStyle.Bite, ActionStyle.Roar, ActionStyle.Slam, ActionStyle.Strike, ActionStyle.Spray };
         public static readonly (string, string)[] EyeStyles = { ("bead", "Beady"), ("button", "Large & cute"), ("glow", "Glowing"), ("round", "Round") };
         public static readonly (string, string)[] MouthKinds = { ("none", "None"), ("small", "Small"), ("wide", "Wide") };
         public static readonly (string, string)[] CrownShapes = { ("round", "Round"), ("conical", "Conical"), ("drooping", "Drooping") };
@@ -547,6 +549,9 @@ namespace PixelCreatures.Plantfolk
                 "cactus" => ActionStyle.Slam,
                 _ => ActionStyle.Spray,
             };
+            b.Rig.ActionCatalogueStyles = ActionCatalogue;
+            // pollen/seed spray is a plant trait, not a body part the pose system can show
+            b.Rig.CanSpray = true;
             b.Rig.Rest = RestStyle.SitSlump;
             b.Rig.SetTune("rest.bodyHeight", Math.Max(1.5, trunkR * 0.6));
             b.Rig.SetTune("gait.walkDuty", 0.66);

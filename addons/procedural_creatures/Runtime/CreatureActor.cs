@@ -265,6 +265,16 @@ namespace PixelCreatures.Runtime
 
         public void TriggerAction() => Motor?.TriggerAction();
 
+        /// <summary>Performs one specific action of this creature's catalogue, if it can perform it.</summary>
+        public void TriggerAction(ActionStyle style) => Motor?.TriggerAction(style);
+
+        /// <summary>
+        /// The creature's action catalogue with availability: one entry per action its family offers,
+        /// unavailable ones greyed out by the UI with the missing body part as the reason.
+        /// </summary>
+        public System.Collections.Generic.List<CreatureAction> ActionCatalogue =>
+            Model?.Anatomy.Rig.ActionCatalogue() ?? new System.Collections.Generic.List<CreatureAction>();
+
         /// <summary>Hit coming from a ground direction (x east, y south) pointing from the creature to the attacker.</summary>
         public void TriggerHit(Vector2 fromDirection, float strength = 1f)
         {

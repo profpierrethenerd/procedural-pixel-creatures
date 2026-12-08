@@ -43,6 +43,7 @@ namespace PixelCreatures.Tests
             r.Run("motion.tuning_keys_are_declared_and_in_range", ctx => TuneKeyCoverage(ctx, registry, factory));
             r.Run("genome.archetype_sampling_golden", ctx => SamplingGolden(ctx, registry));
             r.Run("content.packs_round_trip_and_reject_nonsense", ctx => ContentPacks(ctx, registry));
+            r.Run("motion.action_catalogue_and_availability", ctx => ActionCatalogue(ctx, registry, factory));
         }
 
         // ------------------------------------------------------------------ math & random
@@ -802,6 +803,77 @@ namespace PixelCreatures.Tests
         /// choice gene: the creature must build, stay finite, move through all states without leaving
         /// its canvas and render visible pixels. Extremes are legal genomes (the editor allows them).
         /// </summary>
+        /// <summary>
+        /// The action catalogue: every family offers its default plus its own styles; availability is
+        /// derived from the built anatomy, unavailable actions name the missing body part, Spray/Sting
+        /// are explicit capabilities, and the default stays available and unchanged for Space/NPCs/exports.
+        /// Also triggers every catalogue action once through the motor, extreme genomes included.
+        /// </summary>
+        private static void ActionCatalogue(TestContext ctx, CreatureRegistry reg, CreatureFactory factory)
+        {
+            var renderer = new CreatureRenderer();
+            int checkedCreatures = 0, availableActions = 0;
+            foreach (var f in reg.Families)
+            {
+                // 12 sampled + 3 extreme variants per family cover the trait combinations that gate actions
+                var genomes = new List<CreatureGenome>();
+                for (int s = 0; s < 12; s++) genomes.Add(GenomeFactory.Sample(f, (ulong)(5000 + s * 131)));
+                for (int v = 0; v < 3; v++) genomes.Add(ExtremeGenome(f, v));
+                foreach (var g in genomes)
+                {
+                    var m = factory.Build(g);
+                    var rig = m.Anatomy.Rig;
+                    var catalogue = rig.ActionCatalogue();
+                    checkedCreatures++;
+                    // the default is always present and always available (Space/NPCs/exports rely on it)
+                    ctx.True(catalogue.Any(a => a.Style == rig.Action && a.Available),
+                        $"{f.Id}: default action {rig.Action} missing or unavailable in its own catalogue");
+                    // no duplicate styles, and each style appears at most once
+                    ctx.True(catalogue.Select(a => a.Style).Distinct().Count() == catalogue.Count,
+                        $"{f.Id}: duplicate styles in action catalogue");
+                    foreach (var entry in catalogue)
+                    {
+                        if (entry.Available)
+                        {
+                            availableActions++;
+                            ctx.True(entry.MissingPart == null, $"{f.Id}: available {entry.Style} still names a missing part");
+                            // every available action must actually run through the motor and render
+                            var motor = new CreatureMotor(m, reg);
+                            motor.TriggerAction(entry.Style);
+                            ctx.True(motor.ActionActive, $"{f.Id}: TriggerAction({entry.Style}) did not start");
+                            for (int i = 0; i < 120; i++) motor.Step(FixedClock.DefaultStep);
+                            var c = m.Anatomy.Canvas;
+                            var frame = new PixelFrame(c.Width, c.Height) { OriginX = c.OriginX, OriginY = c.OriginY };
+                            var st = renderer.Render(m.Anatomy, m.Palette, m.Surface, motor.Pose, ViewSpec.Default(motor.Yaw), frame);
+                            ctx.True(!st.Overflow, $"{f.Id}: {entry.Style} left the canvas (anatomySeed {g.AnatomySeed}, form {g.GetChoice("form")}, L{st.OverflowLeft} R{st.OverflowRight} T{st.OverflowTop} B{st.OverflowBottom}, canvas {c.Width}x{c.Height})");
+                        }
+                        else
+                        {
+                            ctx.True(!string.IsNullOrEmpty(entry.MissingPart),
+                                $"{f.Id}: unavailable {entry.Style} does not name the missing body part");
+                        }
+                    }
+                    // Slam is the shared head-charge: offered wherever the family lists it
+                    if (rig.ActionCatalogueStyles.Contains(ActionStyle.Slam) && (rig.Head >= 0 || rig.Chest >= 0))
+                        ctx.True(catalogue.Any(a => a.Style == ActionStyle.Slam && a.Available),
+                            $"{f.Id}: Slam is in the catalogue but unavailable despite a head/chest");
+                    // explicit capabilities gate Spray/Sting, never a heuristic
+                    ctx.True(rig.Describe(ActionStyle.Sting).Available == rig.CanSting,
+                        $"{f.Id}: Sting availability disagrees with the explicit CanSting capability");
+                    ctx.True(rig.Describe(ActionStyle.Spray).Available == rig.CanSpray,
+                        $"{f.Id}: Spray availability disagrees with the explicit CanSpray capability");
+                    // jaw-driven actions agree with the built jaw bone
+                    ctx.True(rig.Describe(ActionStyle.Bite).Available == (rig.Jaw >= 0 || rig.Action == ActionStyle.Bite),
+                        $"{f.Id}: Bite availability disagrees with the jaw bone");
+                    ctx.True(rig.Describe(ActionStyle.Roar).Available == (rig.Jaw >= 0 || rig.Action == ActionStyle.Roar),
+                        $"{f.Id}: Roar availability disagrees with the jaw bone");
+                }
+            }
+            ctx.Metric("creaturesChecked", checkedCreatures);
+            ctx.Metric("availableActionsTriggered", availableActions);
+            ctx.True(availableActions > checkedCreatures, "no catalogue action was ever available");
+        }
+
         /// <summary>Variant 0: all genes minimal, 1: all maximal, 2+: alternating; choices cycle through all options.</summary>
         public static CreatureGenome ExtremeGenome(ICreatureFamily f, int variant)
         {

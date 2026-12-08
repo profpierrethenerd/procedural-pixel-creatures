@@ -815,6 +815,7 @@ namespace PixelCreatures.Core.Families
                 "imp" => backF == "wings" ? ActionStyle.WingBuffet : ActionStyle.Strike,
                 _ => weapon != "none" ? ActionStyle.Strike : ActionStyle.Bite,
             };
+            b.Rig.ActionCatalogueStyles = new[] { ActionStyle.Bite, ActionStyle.Roar, ActionStyle.Slam, ActionStyle.Strike, ActionStyle.WingBuffet };
             b.Rig.Rest = RestStyle.SitSlump;
             b.Rig.SetTune("rest.bodyHeight", hipR * 0.95);
             b.Rig.SetTune("gait.walkDuty", 0.62);

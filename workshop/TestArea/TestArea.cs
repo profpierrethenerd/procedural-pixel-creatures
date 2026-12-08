@@ -60,6 +60,8 @@ namespace PixelCreatures.Workshop
         private Label _zoomValue = null!;
         private HSlider _populationSlider = null!;
         private Button _followButton = null!;
+        private VBoxContainer? _actionBox;
+        private CreatureModel? _actionBoxModel;
         private Button _minimapButton = null!;
         private PanelContainer _overlay = null!;
         private TestAreaMinimap _minimap = null!;
@@ -247,6 +249,12 @@ namespace PixelCreatures.Workshop
                 UiKit.Button("Back to workshop", Back, "Return to the workshop (Esc)")));
             _status = UiKit.Label("", 12, UiKit.Accent);
             v.AddChild(_status);
+            v.AddChild(UiKit.Label("Actions of the controlled creature", 13, UiKit.TextDim));
+            // the controlled creature's full action catalogue (F1 hides this panel)
+            v.AddChild(UiKit.Label("Actions", 13, UiKit.TextDim));
+            _actionBox = new VBoxContainer();
+            _actionBox.AddThemeConstantOverride("separation", 3);
+            v.AddChild(_actionBox);
             _overlay.AddChild(v);
             AddChild(_overlay);
             UpdatePopulationUi();
@@ -582,6 +590,27 @@ namespace PixelCreatures.Workshop
                 _npcs.Add(new Wanderer { Actor = old, Rng = new Rng((ulong)_nextNpc++), Target = old.GroundPosition, Aquatic = IsAquatic(old), Flying = IsFlying(old) });
             }
             SetFollow(true);
+            RefreshActionButtons();
+        }
+
+        /// <summary>Rebuilds the controlled creature's action buttons when the controlled creature changes.</summary>
+        private void RefreshActionButtons()
+        {
+            if (_actionBox == null || _player?.Model == null) return;
+            if (ReferenceEquals(_actionBoxModel, _player.Model)) return;
+            _actionBoxModel = _player.Model;
+            foreach (var c in _actionBox.GetChildren()) c.QueueFree();
+            var buttons = UiKit.ActionButtons(_player, "Default action (Space)");
+            for (int i = 0; i < buttons.Length; i += 2)
+            {
+                var row = UiKit.Row(3);
+                // capture the current player: a stale row must not drive a creature taken over since
+                var actor = _player;
+                row.AddChild(buttons[i]);
+                if (i + 1 < buttons.Length) row.AddChild(buttons[i + 1]);
+                _actionBox.AddChild(row);
+                _ = actor;
+            }
         }
 
         // ------------------------------------------------------------------ camera
@@ -728,6 +757,7 @@ namespace PixelCreatures.Workshop
                 foreach (var (sprite, frames) in _ponds) sprite.Texture = frames[wf];
             }
             if (_minimap.Visible) _minimap.QueueRedraw();
+            RefreshActionButtons();
             UpdateHud();
         }
 

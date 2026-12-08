@@ -576,6 +576,9 @@ namespace PixelCreatures.Core.Families
                 "beetle" => horn != "none" ? ActionStyle.Slam : ActionStyle.Bite,
                 _ => tailKind == "stinger" ? ActionStyle.Sting : ActionStyle.Bite,
             };
+            b.Rig.ActionCatalogueStyles = new[] { ActionStyle.Bite, ActionStyle.Slam, ActionStyle.PincerSnap, ActionStyle.Sting, ActionStyle.Rear };
+            // only a built stinger tail can sting; the chain name alone is not a contract
+            b.Rig.CanSting = tailKind == "stinger";
             b.Rig.Rest = RestStyle.Fold;
             b.Rig.SetTune("gait.walkDuty", 0.6);
             b.Rig.SetTune("gait.runDuty", 0.46);

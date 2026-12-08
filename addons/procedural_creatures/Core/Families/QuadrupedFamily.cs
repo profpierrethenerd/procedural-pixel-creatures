@@ -476,6 +476,7 @@ namespace PixelCreatures.Core.Families
             b.Rig.Action = form == "bovine" || form == "boar" || horns != "none" && form != "feline" ? ActionStyle.Pounce : (form == "cervine" || form == "rodent" ? ActionStyle.Roar : ActionStyle.Bite);
             if (form == "bovine" || form == "boar" || (horns != "none" && (form == "beast" || form == "cervine"))) b.Rig.Action = ActionStyle.Slam;
             if (form == "ursine") b.Rig.Action = ActionStyle.Roar;
+            b.Rig.ActionCatalogueStyles = new[] { ActionStyle.Bite, ActionStyle.Roar, ActionStyle.Slam, ActionStyle.Pounce, ActionStyle.Rear };
             b.Rig.Rest = RestStyle.LieDown;
             b.Rig.SetTune("gait.walkDuty", 0.64);
             b.Rig.SetTune("gait.runDuty", style == LegStyle.Unguligrade ? 0.38 : 0.34);

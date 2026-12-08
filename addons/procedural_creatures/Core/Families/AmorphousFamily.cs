@@ -469,6 +469,9 @@ namespace PixelCreatures.Core.Families
             b.Rig.SetTune("hop.length", Math.Max(4, Rw * 1.8));
             b.Rig.SetTune("hop.height", Math.Max(3, Rh * 0.9));
             b.Rig.Action = floating ? (tentacles > 0 ? ActionStyle.TentacleLash : ActionStyle.Roar) : (mouth == "maw" || mouth == "wide" ? ActionStyle.Bite : ActionStyle.Spray);
+            b.Rig.ActionCatalogueStyles = new[] { ActionStyle.Bite, ActionStyle.Roar, ActionStyle.TentacleLash, ActionStyle.Spray };
+            // jelly/slime spray is seeped fluid, no nozzle is built - explicit capability
+            b.Rig.CanSpray = true;
             b.Rig.Rest = floating ? RestStyle.Settle : RestStyle.Puddle;
             if (mouth == "maw") b.Rig.SetTune("idle.jaw", 0.4);
             b.Rig.SetTune("rest.bodyHeight", y0 * 0.7);

@@ -559,6 +559,9 @@ namespace PixelCreatures.Core.Families
             b.Rig.Altitude = hover ? Math.Max(8, hipH * 0.6 + baseL * 0.55) : Math.Max(10, hipH + baseL * 0.8);
             b.Rig.SetTune("tail.gravity", b.Rig.Tune("tail.gravity", 15));
             b.Rig.Action = insect ? (tail == "stinger" ? ActionStyle.Sting : ActionStyle.WingBuffet) : ActionStyle.WingBuffet;
+            b.Rig.ActionCatalogueStyles = new[] { ActionStyle.Bite, ActionStyle.Slam, ActionStyle.Sting, ActionStyle.WingBuffet };
+            // the abdomen cone is the stinger; record it explicitly for the catalogue
+            b.Rig.CanSting = insect && tail == "stinger";
             b.Rig.Rest = RestStyle.Perch;
             b.Rig.SetTune("gait.walkDuty", 0.6);
             b.Rig.SetTune("gait.runDuty", 0.4);

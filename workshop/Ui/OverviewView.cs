@@ -103,6 +103,7 @@ namespace PixelCreatures.Workshop
         private RichTextLabel _inspInfo = null!;
         private HFlowContainer _swatches = null!;
         private Button _favButton = null!;
+        private VBoxContainer _inspActionBox = null!;
         private Button[] _inspModeButtons = Array.Empty<Button>();
         private Control _inspBody = null!;
         private Label _inspEmpty = null!;
@@ -340,6 +341,10 @@ namespace PixelCreatures.Workshop
             foreach (var b in new[] { action, hit, rest }) b.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             foreach (var b in new Control[] { action, hit, rest, turnL, turnR }) acts.AddChild(b);
             _inspBody.AddChild(acts);
+            // every action the selected creature's family offers; impossible ones greyed out
+            _inspActionBox = new VBoxContainer { Name = "InspectorActions" };
+            _inspActionBox.AddThemeConstantOverride("separation", 3);
+            _inspBody.AddChild(_inspActionBox);
 
             _swatches = new HFlowContainer();
             _swatches.AddThemeConstantOverride("h_separation", 2);
@@ -406,6 +411,21 @@ namespace PixelCreatures.Workshop
             InspectorActor.MoveVelocity = AnimationPanel.DirVector(_inspDir) * (float)speed;
         }
 
+        /// <summary>Rebuilds the inspector's action catalogue for the selected creature.</summary>
+        private void RefreshInspectorActions()
+        {
+            if (_inspActionBox == null || InspectorActor?.Model == null) return;
+            foreach (var c in _inspActionBox.GetChildren()) c.QueueFree();
+            var buttons = UiKit.ActionButtons(InspectorActor, "Default action of the selected creature (Space)");
+            for (int i = 0; i < buttons.Length; i += 2)
+            {
+                var row = UiKit.Row(3);
+                row.AddChild(buttons[i]);
+                if (i + 1 < buttons.Length) row.AddChild(buttons[i + 1]);
+                _inspActionBox.AddChild(row);
+            }
+        }
+
         private void ShowInspector(OverviewEntry? e)
         {
             _inspBody.Visible = e != null;
@@ -421,6 +441,7 @@ namespace PixelCreatures.Workshop
             _inspStage.Background = e.Aquatic ? StageBackground.Water : (Grid.Background == StageBackground.Water ? StageBackground.Grass : Grid.Background);
             InspectorActor.WaterLevel = e.Aquatic ? 1000 : double.NaN;
             ApplyInspectorMovement();
+            RefreshInspectorActions();
 
             foreach (var c in _swatches.GetChildren()) c.QueueFree();
             var pal = e.Model.Palette;

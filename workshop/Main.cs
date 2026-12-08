@@ -165,6 +165,7 @@ namespace PixelCreatures.Workshop
             {
                 Editor.ShowPalette(PreviewActor.Model?.Palette);
                 AnimPanel.AutoBackground();
+                AnimPanel.RefreshActionButtons();
                 AnimPanel.ApplyMovement();
                 _info.Refresh();
                 if (PreviewActor.Model != null && PreviewActor.Model.Warnings.Count > 0) Status(string.Join(" | ", PreviewActor.Model.Warnings), UiKit.Info);

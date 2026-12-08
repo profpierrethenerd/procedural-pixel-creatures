@@ -31,6 +31,7 @@ namespace PixelCreatures.Workshop
         private bool _autoWater;
         private Button[] _modeButtons = Array.Empty<Button>();
         private Button _restButton = null!;
+        private VBoxContainer _actionBox = null!;
         private Button _pauseButton = null!;
         private readonly Button[] _dirButtons = new Button[8];
         private HSlider _speed = null!;
@@ -58,11 +59,16 @@ namespace PixelCreatures.Workshop
             AddChild(modes);
             var acts = new HBoxContainer();
             acts.AddThemeConstantOverride("separation", 4);
-            var action = UiKit.Button("Action", () => Actor.TriggerAction(), "Expressive action (Space)");
+            var action = UiKit.Button("Action", () => Actor.TriggerAction(), "Default expressive action (Space)");
             var hit = UiKit.Button("Hit", () => Actor.TriggerHit(DirVector(Direction), 1f), "Hit reaction from the front (H)");
             _restButton = UiKit.Toggle("Rest", false, on => { Actor.Resting = on; Emit(); }, "Lie down / sleep, with transitions (R)");
             foreach (var b in new[] { action, hit, _restButton }) { b.SizeFlagsHorizontal = SizeFlags.ExpandFill; acts.AddChild(b); }
             AddChild(acts);
+            // every action the creature's family offers; those it cannot perform are greyed out
+            _actionBox = new VBoxContainer { Name = "ActionCatalogue" };
+            _actionBox.AddThemeConstantOverride("separation", 4);
+            AddChild(_actionBox);
+            RefreshActionButtons();
 
             // --- direction pad
             AddChild(UiKit.Label("Direction", 13, UiKit.TextDim));
@@ -148,6 +154,22 @@ namespace PixelCreatures.Workshop
         }
 
         private void Emit() => SettingsChanged?.Invoke();
+
+        /// <summary>Rebuilds the action catalogue buttons for the actor's current creature.</summary>
+        public void RefreshActionButtons()
+        {
+            if (_actionBox == null || Actor?.Model == null) return;
+            foreach (var c in _actionBox.GetChildren()) c.QueueFree();
+            var buttons = UiKit.ActionButtons(Actor, "Expressive action (Space)");
+            // two per row keeps the panel narrow while every family action stays visible
+            for (int i = 0; i < buttons.Length; i += 2)
+            {
+                var row = UiKit.Row(4);
+                row.AddChild(buttons[i]);
+                if (i + 1 < buttons.Length) row.AddChild(buttons[i + 1]);
+                _actionBox.AddChild(row);
+            }
+        }
 
         public static Vector2 DirVector(int dir8)
         {

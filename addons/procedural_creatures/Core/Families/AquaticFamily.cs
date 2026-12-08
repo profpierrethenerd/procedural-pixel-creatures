@@ -463,6 +463,9 @@ namespace PixelCreatures.Core.Families
             b.Rig.SetTune("swim.style", ray ? SwimLocomotion.Rajiform : (style == "undulate" ? SwimLocomotion.Anguilliform : SwimLocomotion.Carangiform));
             b.Rig.Altitude = Math.Max(5, H * 1.2 + baseL * 0.35);
             b.Rig.Action = form == "puffer" ? ActionStyle.Spray : ActionStyle.Bite;
+            b.Rig.ActionCatalogueStyles = new[] { ActionStyle.Bite, ActionStyle.Slam, ActionStyle.Spray, ActionStyle.TailSwipe };
+            // the puffer's inflation spray is explicit anatomy, not something the pose system can see
+            b.Rig.CanSpray = form == "puffer";
             if (form == "angler") b.Rig.SetTune("idle.jaw", 0.3);
             b.Rig.Rest = RestStyle.Settle;
             b.Metrics.LegLength = Math.Max(3, H);
