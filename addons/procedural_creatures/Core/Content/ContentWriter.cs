@@ -52,6 +52,8 @@ namespace PixelCreatures.Core.Content
             sb.Append("  \"description\": ").Append(Str(pack.Description)).Append(",\n");
             AppendStringArray(sb, "scalarGenes", pack.ScalarGenes, 2);
             AppendStringArray(sb, "choiceGenes", pack.ChoiceGenes, 2);
+            if (pack.ChanceGenes.Count > 0)
+                AppendStringArray(sb, "chanceGenes", pack.ChanceGenes, 2);
 
             sb.Append("  \"archetypes\": {\n");
             var ids = new List<string>(pack.ArchetypeIds);
@@ -75,7 +77,10 @@ namespace PixelCreatures.Core.Content
                 sb.Append(a < ids.Count - 1 ? "," : "").Append('\n');
             }
             sb.Append("    }\n");
-            sb.Append("  }\n");
+            bool hasAdjustments = pack.Adjustments.Palettes.Count > 0 || pack.Adjustments.Steps.Count > 0;
+            sb.Append("  }").Append(hasAdjustments ? ",\n" : "\n");
+            if (hasAdjustments)
+                AppendAdjustments(sb, pack.Adjustments);
             sb.Append("}\n");
             return sb.ToString();
         }
@@ -108,11 +113,28 @@ namespace PixelCreatures.Core.Content
                 one.Append(']');
                 lines.Add(one.ToString());
             }
+            foreach (var gene in pack.ChanceGenes)
+            {
+                if (data.HasFixedChoice(gene))
+                    lines.Add(Str(gene) + ": " + Str(data.FixedChoice(gene)));
+            }
             if (data.Spreads.Count > 0)
             {
                 var one = new StringBuilder(Str(ContentLoader.SpreadsKey) + ": {");
                 int i = 0;
                 foreach (var kv in data.Spreads)
+                {
+                    if (i++ > 0) one.Append(',');
+                    one.Append(' ').Append(Str(kv.Key)).Append(": ").Append(Number(kv.Value));
+                }
+                one.Append(" }");
+                lines.Add(one.ToString());
+            }
+            if (data.Chances.Count > 0)
+            {
+                var one = new StringBuilder(Str(ContentLoader.ChancesKey) + ": {");
+                int i = 0;
+                foreach (var kv in data.Chances)
                 {
                     if (i++ > 0) one.Append(',');
                     one.Append(' ').Append(Str(kv.Key)).Append(": ").Append(Number(kv.Value));
@@ -148,8 +170,18 @@ namespace PixelCreatures.Core.Content
                 for (int i = 0; i < hints.CoatWeights.Count; i++)
                 {
                     if (i > 0) one.Append(", ");
-                    one.Append('[').Append(Str(hints.CoatWeights[i].Coat)).Append(", ")
-                       .Append(Number(hints.CoatWeights[i].Weight)).Append(']');
+                    CoatSpec coat = hints.CoatWeights[i];
+                    one.Append('[').Append(Str(coat.Id)).Append(", ").Append(Number(coat.Weight));
+                    if (!coat.IsLibraryShort)
+                    {
+                        one.Append(", ").Append(Number(coat.Hue))
+                           .Append(", ").Append(Number(coat.HueSpread))
+                           .Append(", ").Append(Number(coat.SatMin))
+                           .Append(", ").Append(Number(coat.SatMax))
+                           .Append(", ").Append(Number(coat.ValueMin))
+                           .Append(", ").Append(Number(coat.ValueMax));
+                    }
+                    one.Append(']');
                 }
                 one.Append(']');
                 lines.Add(one.ToString());
@@ -178,6 +210,65 @@ namespace PixelCreatures.Core.Content
             for (int i = 0; i < lines.Count; i++)
                 sb.Append(inner).Append(lines[i]).Append(i < lines.Count - 1 ? "," : "").Append('\n');
             sb.Append(pad).Append('}');
+        }
+
+        /// <summary>Writes the optional adjustments block: HSV palettes and named post sampling steps.</summary>
+        private static void AppendAdjustments(StringBuilder sb, AdjustmentsData adjustments)
+        {
+            bool hasPalettes = adjustments.Palettes.Count > 0;
+            bool hasSteps = adjustments.Steps.Count > 0;
+            sb.Append("  \"adjustments\": {\n");
+            if (hasPalettes)
+            {
+                sb.Append("    \"palettes\": {\n");
+                int p = 0;
+                foreach (var kv in adjustments.Palettes)
+                {
+                    var one = new StringBuilder();
+                    one.Append("      ").Append(Str(kv.Key)).Append(": [");
+                    for (int i = 0; i < kv.Value.Count; i++)
+                    {
+                        if (i > 0) one.Append(", ");
+                        var e = kv.Value[i];
+                        one.Append('[').Append(Number(e.Hue)).Append(", ")
+                           .Append(Number(e.SatMin)).Append(", ").Append(Number(e.SatMax)).Append(", ")
+                           .Append(Number(e.ValMin)).Append(", ").Append(Number(e.ValMax)).Append(", ")
+                           .Append(Number(e.Weight)).Append(']');
+                    }
+                    one.Append(']');
+                    if (p++ < adjustments.Palettes.Count - 1) one.Append(',');
+                    sb.Append(one).Append('\n');
+                }
+                sb.Append("    }").Append(hasSteps ? ",\n" : "\n");
+            }
+            if (hasSteps)
+            {
+                sb.Append("    \"steps\": [\n");
+                for (int i = 0; i < adjustments.Steps.Count; i++)
+                {
+                    var step = adjustments.Steps[i];
+                    var one = new StringBuilder("      {");
+                    bool first = true;
+                    void Field(string name, string value)
+                    {
+                        if (!first) one.Append(", ");
+                        first = false;
+                        one.Append(Str(name)).Append(": ").Append(value);
+                    }
+                    Field("name", Str(step.Name));
+                    if (step.Gene.Length > 0) Field("gene", Str(step.Gene));
+                    if (step.ChanceKey.Length > 0) Field("chanceKey", Str(step.ChanceKey));
+                    if (step.TargetGene.Length > 0) Field("targetGene", Str(step.TargetGene));
+                    if (step.When.Length > 0) Field("when", Str(step.When));
+                    if (step.Then.Length > 0) Field("then", Str(step.Then));
+                    if (step.Chance != 0) Field("chance", Number(step.Chance));
+                    one.Append('}');
+                    if (i < adjustments.Steps.Count - 1) one.Append(',');
+                    sb.Append(one).Append('\n');
+                }
+                sb.Append("    ]\n");
+            }
+            sb.Append("  }\n");
         }
 
         private static void AppendMap(List<string> lines, string name, IReadOnlyDictionary<string, double>? map)

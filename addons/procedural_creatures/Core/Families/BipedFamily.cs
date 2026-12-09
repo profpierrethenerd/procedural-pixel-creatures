@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Core.Content;
 using PixelCreatures.Core.Genetics;
 using PixelCreatures.Core.Shapes;
 
@@ -12,9 +13,12 @@ namespace PixelCreatures.Core.Families
 {
     public sealed class BipedFamily : CreatureFamilyBase
     {
-        public override string Id => "biped";
-        public override string DisplayName => "Bipeds & Humanoids";
-        public override string Description => "Upright creatures on two legs: goblins, trolls, golems, ogres, imps, kobolds, yetis, orcs and dwarves. Articulated torsos, expressive faces, arms, hands and optional procedural equipment.";
+        public const string FamilyId = "biped";
+        public const string FamilyDisplayName = "Bipeds & Humanoids";
+        public const string FamilyDescription = "Upright creatures on two legs: goblins, trolls, golems, ogres, imps, kobolds, yetis, orcs and dwarves. Articulated torsos, expressive faces, arms, hands and optional procedural equipment.";
+        public override string Id => FamilyId;
+        public override string DisplayName => FamilyDisplayName;
+        public override string Description => FamilyDescription;
         public override int Order => 20;
 
         private static readonly ArchetypeInfo[] ArchetypeList =
@@ -116,297 +120,131 @@ namespace PixelCreatures.Core.Families
 
         // ------------------------------------------------------------------ sampling
 
-        private sealed class Prior
+        /// <summary>The loaded content pack of this family.</summary>
+        private static FamilyContent Pack => CreatureContent.Require(FamilyId);
+
+        /// <summary>Option ids of a choice gene, for matching adjustment-step conditions.</summary>
+        private List<string> OptionIds(string geneId)
         {
-            public double Size, Mass, Posture, TorsoLen, Shoulders, Belly;
-            public double HeadSize, Round, Snout, Nose, Jaw, Brow, EyeSize, EarSize, HornSize;
-            public double ArmLen, ArmTh, Hands, Claws, GearSize, LegLen, LegTh, Feet, TailLen, BackSize;
-            public double Beard, BeardChance, ShieldChance, PauldronChance;
-            public (string, double)[] Ears = { ("elf", 1) }, Horns = { ("none", 1) }, Teeth = { ("small", 1) }, Eyes = { ("round", 1) };
-            public (string, double)[] Stance = { ("plantigrade", 1) }, Tail = { ("none", 1) }, Back = { ("none", 1) }, Weapon = { ("none", 1) };
-            public (string, double)[] Outfit = { ("none", 1) }, Helmet = { ("none", 1) }, NoseShape = { ("pad", 1) };
+            var options = Schema.Get(geneId).Options;
+            var ids = new List<string>(options.Count);
+            foreach (var o in options) ids.Add(o.Id);
+            return ids;
         }
 
-        private static Prior PriorFor(string arch) => arch switch
+        /// <summary>Draws one weighted entry of an adjustment palette (hue, sat range, value range, weight).</summary>
+        private static AdjustmentsData.HsvEntry PickPaletteEntry(Rng rng, IReadOnlyList<AdjustmentsData.HsvEntry> entries)
         {
-            // lanky, long-armed and hunched with a long nose
-            "troll" => new Prior
-            {
-                Size = 0.72, Mass = 0.42, Posture = 0.75, TorsoLen = 0.6, Shoulders = 0.5, Belly = 0.2,
-                HeadSize = 0.5, Round = 0.55, Snout = 0.1, Nose = 0.95, Jaw = 0.6, Brow = 0.8, EyeSize = 0.3, EarSize = 0.55, HornSize = 0.4,
-                ArmLen = 0.95, ArmTh = 0.5, Hands = 0.8, Claws = 0.4, GearSize = 0.7, LegLen = 0.55, LegTh = 0.5, Feet = 0.75, TailLen = 0.3, BackSize = 0.5,
-                BeardChance = 0.12, Beard = 0.4,
-                NoseShape = new[] { ("long", 3.0), ("flat", 0.6) },
-                Ears = new[] { ("pointed", 2.0), ("elf", 1.0), ("floppy", 0.6) }, Teeth = new[] { ("tusks", 3.0), ("fangs", 1.0) },
-                Eyes = new[] { ("bead", 3.0), ("glow", 0.6) }, Back = new[] { ("mane", 2.0), ("none", 2.0), ("spikes", 0.5) },
-                Weapon = new[] { ("club", 3.0), ("none", 2.0), ("hammer", 0.4) },
-                Outfit = new[] { ("loincloth", 3.0), ("none", 2.0), ("belt", 0.8) }, Helmet = new[] { ("none", 6.0), ("hood", 0.4), ("horned", 0.3) },
-            },
-            // blocky stone: broad shoulders, tiny head, no clothes
-            "golem" => new Prior
-            {
-                Size = 0.7, Mass = 0.9, Posture = 0.2, TorsoLen = 0.45, Shoulders = 0.95, Belly = 0.1,
-                HeadSize = 0.32, Round = 0.15, Snout = 0.05, Nose = 0.15, Jaw = 0.85, Brow = 0.9, EyeSize = 0.35, EarSize = 0.3, HornSize = 0.4,
-                ArmLen = 0.75, ArmTh = 0.95, Hands = 0.9, Claws = 0.0, GearSize = 0.5, LegLen = 0.3, LegTh = 0.9, Feet = 0.7, TailLen = 0.2, BackSize = 0.6,
-                Ears = new[] { ("none", 1.0) }, Teeth = new[] { ("none", 3.0) }, Eyes = new[] { ("glow", 5.0) },
-                Back = new[] { ("crystals", 2.0), ("none", 1.5), ("spikes", 0.5) }, Horns = new[] { ("none", 3.0), ("short", 1.0) },
-            },
-            // pot-bellied heavy with a huge jaw
-            "ogre" => new Prior
-            {
-                Size = 0.8, Mass = 0.8, Posture = 0.35, TorsoLen = 0.45, Shoulders = 0.55, Belly = 0.95,
-                HeadSize = 0.55, Round = 0.55, Snout = 0.08, Nose = 0.75, Jaw = 0.95, Brow = 0.7, EyeSize = 0.25, EarSize = 0.45, HornSize = 0.4,
-                ArmLen = 0.6, ArmTh = 0.8, Hands = 0.75, Claws = 0.1, GearSize = 0.75, LegLen = 0.32, LegTh = 0.85, Feet = 0.6, TailLen = 0.3, BackSize = 0.4,
-                BeardChance = 0.2, Beard = 0.45, ShieldChance = 0.06, PauldronChance = 0.12,
-                NoseShape = new[] { ("round", 2.0), ("flat", 1.5) },
-                Ears = new[] { ("round", 2.0), ("elf", 1.0) }, Teeth = new[] { ("tusks", 4.0), ("small", 1.0) },
-                Eyes = new[] { ("bead", 4.0) }, Back = new[] { ("none", 3.0), ("mane", 1.0) }, Weapon = new[] { ("club", 3.0), ("none", 1.5), ("hammer", 0.6) },
-                Outfit = new[] { ("loincloth", 2.0), ("belt", 2.0), ("tunic", 1.0) }, Helmet = new[] { ("none", 4.0), ("cap", 0.8), ("horned", 0.5) },
-            },
-            "imp" => new Prior
-            {
-                Size = 0.22, Mass = 0.3, Posture = 0.35, TorsoLen = 0.4, Shoulders = 0.4, Belly = 0.35,
-                HeadSize = 0.75, Round = 0.6, Snout = 0.15, Nose = 0.35, Jaw = 0.4, Brow = 0.6, EyeSize = 0.7, EarSize = 0.65, HornSize = 0.6,
-                ArmLen = 0.45, ArmTh = 0.3, Hands = 0.5, Claws = 0.7, GearSize = 0.5, LegLen = 0.5, LegTh = 0.3, Feet = 0.45, TailLen = 0.75, BackSize = 0.55,
-                NoseShape = new[] { ("round", 1.0), ("pad", 1.0), ("long", 0.6) },
-                Ears = new[] { ("elf", 2.0), ("pointed", 1.5), ("none", 0.5) }, Horns = new[] { ("curved", 2.0), ("short", 2.0), ("ram", 0.6), ("backswept", 1.0) },
-                Teeth = new[] { ("fangs", 3.0), ("small", 1.0) }, Eyes = new[] { ("slit", 2.0), ("glow", 1.5), ("button", 1.0) },
-                Stance = new[] { ("digitigrade", 4.0), ("plantigrade", 0.5) }, Tail = new[] { ("spade", 4.0), ("plain", 1.0) },
-                Back = new[] { ("wings", 3.0), ("none", 1.0) }, Weapon = new[] { ("none", 2.0), ("spear", 1.0), ("staff", 0.6) },
-                Outfit = new[] { ("none", 3.0), ("loincloth", 1.0) }, Helmet = new[] { ("none", 8.0), ("crown", 0.4) },
-            },
-            "kobold" => new Prior
-            {
-                Size = 0.3, Mass = 0.4, Posture = 0.45, TorsoLen = 0.5, Shoulders = 0.4, Belly = 0.3,
-                HeadSize = 0.6, Round = 0.35, Snout = 0.8, Nose = 0.25, Jaw = 0.5, Brow = 0.4, EyeSize = 0.5, EarSize = 0.4, HornSize = 0.35,
-                ArmLen = 0.5, ArmTh = 0.35, Hands = 0.45, Claws = 0.7, GearSize = 0.5, LegLen = 0.45, LegTh = 0.4, Feet = 0.5, TailLen = 0.7, BackSize = 0.4,
-                ShieldChance = 0.2,
-                Ears = new[] { ("none", 2.0), ("pointed", 1.0) }, Horns = new[] { ("none", 2.0), ("short", 1.0), ("backswept", 1.5) },
-                Teeth = new[] { ("small", 2.0), ("fangs", 1.0) }, Eyes = new[] { ("slit", 3.0), ("round", 1.0) },
-                Stance = new[] { ("digitigrade", 3.0), ("plantigrade", 1.0) }, Tail = new[] { ("plain", 4.0), ("club", 0.5) },
-                Back = new[] { ("none", 2.0), ("spikes", 2.0) }, Weapon = new[] { ("spear", 2.0), ("dagger", 1.5), ("none", 1.5) },
-                Outfit = new[] { ("none", 2.0), ("loincloth", 1.5), ("belt", 1.0) }, Helmet = new[] { ("none", 4.0), ("cap", 0.6), ("crown", 0.2) },
-            },
-            // bulky ape shape, shaggy
-            "yeti" => new Prior
-            {
-                Size = 0.7, Mass = 0.8, Posture = 0.55, TorsoLen = 0.5, Shoulders = 0.85, Belly = 0.5,
-                HeadSize = 0.42, Round = 0.8, Snout = 0.15, Nose = 0.3, Jaw = 0.6, Brow = 0.7, EyeSize = 0.3, EarSize = 0.3, HornSize = 0.5,
-                ArmLen = 0.8, ArmTh = 0.75, Hands = 0.7, Claws = 0.5, GearSize = 0.5, LegLen = 0.4, LegTh = 0.75, Feet = 0.8, TailLen = 0.2, BackSize = 0.6,
-                NoseShape = new[] { ("flat", 3.0), ("pad", 1.0) },
-                Ears = new[] { ("none", 2.0), ("round", 1.0) }, Horns = new[] { ("none", 3.0), ("ram", 1.0), ("curved", 0.6) },
-                Teeth = new[] { ("fangs", 2.0), ("small", 1.0) }, Eyes = new[] { ("bead", 3.0), ("glow", 0.5) },
-                Back = new[] { ("mane", 4.0), ("none", 1.0) },
-            },
-            // upright, muscular warrior with tusks, armour and an axe
-            "orc" => new Prior
-            {
-                Size = 0.6, Mass = 0.62, Posture = 0.25, TorsoLen = 0.5, Shoulders = 0.8, Belly = 0.2,
-                HeadSize = 0.55, Round = 0.4, Snout = 0.12, Nose = 0.55, Jaw = 0.85, Brow = 0.75, EyeSize = 0.35, EarSize = 0.5, HornSize = 0.4,
-                ArmLen = 0.6, ArmTh = 0.65, Hands = 0.6, Claws = 0.15, GearSize = 0.65, LegLen = 0.5, LegTh = 0.6, Feet = 0.55, TailLen = 0.2, BackSize = 0.45,
-                BeardChance = 0.1, Beard = 0.35, ShieldChance = 0.35, PauldronChance = 0.45,
-                NoseShape = new[] { ("flat", 3.0), ("round", 0.6) },
-                Ears = new[] { ("pointed", 3.0), ("elf", 1.0) }, Teeth = new[] { ("tusks", 5.0), ("fangs", 1.0) },
-                Eyes = new[] { ("bead", 2.0), ("slit", 1.0), ("glow", 0.4) }, Back = new[] { ("none", 4.0), ("mane", 1.5), ("spikes", 0.3) },
-                Weapon = new[] { ("axe", 3.0), ("club", 1.5), ("spear", 1.0), ("hammer", 1.0) },
-                Outfit = new[] { ("armor", 2.5), ("belt", 1.5), ("loincloth", 1.5), ("tunic", 1.0) }, Helmet = new[] { ("none", 2.0), ("helmet", 1.5), ("horned", 1.2), ("cap", 0.5) },
-            },
-            // short, stocky, bearded, helmeted
-            "dwarf" => new Prior
-            {
-                Size = 0.34, Mass = 0.75, Posture = 0.15, TorsoLen = 0.45, Shoulders = 0.7, Belly = 0.6,
-                HeadSize = 0.7, Round = 0.6, Snout = 0.05, Nose = 0.9, Jaw = 0.5, Brow = 0.7, EyeSize = 0.35, EarSize = 0.35, HornSize = 0.3,
-                ArmLen = 0.5, ArmTh = 0.6, Hands = 0.6, Claws = 0.0, GearSize = 0.55, LegLen = 0.2, LegTh = 0.65, Feet = 0.6, TailLen = 0.0, BackSize = 0.3,
-                BeardChance = 0.95, Beard = 0.75, ShieldChance = 0.3, PauldronChance = 0.3,
-                NoseShape = new[] { ("round", 4.0), ("long", 0.6) },
-                Ears = new[] { ("round", 2.0), ("pointed", 0.5) }, Teeth = new[] { ("small", 3.0), ("none", 1.0) },
-                Eyes = new[] { ("bead", 3.0), ("round", 1.0) }, Back = new[] { ("none", 5.0) },
-                Weapon = new[] { ("axe", 3.0), ("hammer", 2.5), ("none", 0.5) },
-                Outfit = new[] { ("armor", 2.0), ("tunic", 2.0), ("belt", 1.0) }, Helmet = new[] { ("helmet", 2.0), ("horned", 1.5), ("cap", 1.0), ("none", 1.0) },
-            },
-            // goblin: small, scrawny, big head and ears, pot belly
-            _ => new Prior
-            {
-                Size = 0.3, Mass = 0.3, Posture = 0.4, TorsoLen = 0.45, Shoulders = 0.35, Belly = 0.45,
-                HeadSize = 0.8, Round = 0.55, Snout = 0.15, Nose = 0.8, Jaw = 0.45, Brow = 0.45, EyeSize = 0.65, EarSize = 0.8, HornSize = 0.35,
-                ArmLen = 0.6, ArmTh = 0.25, Hands = 0.55, Claws = 0.35, GearSize = 0.5, LegLen = 0.4, LegTh = 0.3, Feet = 0.65, TailLen = 0.4, BackSize = 0.4,
-                ShieldChance = 0.12,
-                NoseShape = new[] { ("long", 3.0), ("round", 1.0) },
-                Ears = new[] { ("elf", 5.0), ("pointed", 1.0) }, Teeth = new[] { ("small", 2.0), ("fangs", 1.5), ("tusks", 0.6) },
-                Eyes = new[] { ("round", 2.0), ("slit", 1.0), ("bead", 1.0), ("glow", 0.3) },
-                Back = new[] { ("none", 4.0), ("mane", 1.0) }, Weapon = new[] { ("dagger", 2.0), ("spear", 1.5), ("club", 1.0), ("none", 2.0), ("staff", 0.4) },
-                Outfit = new[] { ("loincloth", 3.0), ("none", 1.0), ("belt", 1.5), ("tunic", 1.0), ("robe", 0.3) }, Helmet = new[] { ("none", 4.0), ("cap", 1.2), ("hood", 1.5), ("crown", 0.15) },
-            },
-        };
+            var w = new List<double>(entries.Count);
+            foreach (var e in entries) w.Add(e.Weight);
+            return entries[rng.Weighted(w)];
+        }
 
         public override void SampleAnatomy(double[] v, Rng rng, string arch)
         {
-            var p = PriorFor(arch);
+            var p = Pack.Archetype(arch);
             SetChoice(v, "form", arch);
             const double sp = 0.11;
-            Around(v, rng, "size", p.Size, 0.12);
-            Around(v, rng, "mass", p.Mass, sp);
-            Around(v, rng, "posture", p.Posture, sp);
-            Around(v, rng, "torso.length", p.TorsoLen, sp);
-            Around(v, rng, "torso.shoulders", p.Shoulders, sp);
-            Around(v, rng, "torso.belly", p.Belly, sp);
-            Around(v, rng, "head.size", p.HeadSize, sp);
-            Around(v, rng, "head.round", p.Round, sp);
-            Around(v, rng, "head.snout", p.Snout, sp);
-            Around(v, rng, "head.nose", p.Nose, sp);
-            Around(v, rng, "head.jaw", p.Jaw, sp);
-            Around(v, rng, "head.brow", p.Brow, sp);
-            SetChoice(v, "head.teeth", PickWeighted(rng, p.Teeth));
-            Around(v, rng, "head.eyeSize", p.EyeSize, sp);
-            SetChoice(v, "head.eyeStyle", PickWeighted(rng, p.Eyes));
-            SetChoice(v, "head.ears", PickWeighted(rng, p.Ears));
-            Around(v, rng, "head.earSize", p.EarSize, sp);
-            SetChoice(v, "head.horns", PickWeighted(rng, p.Horns));
-            Around(v, rng, "head.hornSize", p.HornSize, sp);
-            Around(v, rng, "arms.length", p.ArmLen, sp);
-            Around(v, rng, "arms.thickness", p.ArmTh, sp);
-            Around(v, rng, "arms.hands", p.Hands, sp);
-            Around(v, rng, "arms.claws", p.Claws, sp);
-            SetChoice(v, "gear.weapon", PickWeighted(rng, p.Weapon));
-            Around(v, rng, "gear.size", p.GearSize, sp);
-            Around(v, rng, "legs.length", p.LegLen, sp);
-            Around(v, rng, "legs.thickness", p.LegTh, sp);
-            SetChoice(v, "legs.stance", PickWeighted(rng, p.Stance));
-            Around(v, rng, "legs.feet", p.Feet, sp);
-            SetChoice(v, "tail.kind", PickWeighted(rng, p.Tail));
-            Around(v, rng, "tail.length", p.TailLen, sp);
-            SetChoice(v, "back.feature", PickWeighted(rng, p.Back));
-            Around(v, rng, "back.size", p.BackSize, sp);
-            SetChoice(v, "head.noseShape", PickWeighted(rng, p.NoseShape));
-            SetChoice(v, "gear.outfit", PickWeighted(rng, p.Outfit));
-            SetChoice(v, "gear.helmet", PickWeighted(rng, p.Helmet));
-            Set(v, "gear.shield", rng.Chance(p.ShieldChance) ? 1 : 0);
-            Set(v, "gear.pauldrons", rng.Chance(p.PauldronChance) ? 1 : 0);
-            if (rng.Chance(p.BeardChance)) Around(v, rng, "head.beard", p.Beard, 0.15);
+            // The order of these calls is the random stream: rearranging them changes every creature.
+            Around(v, rng, "size", p.Value("size"), p.Spread("size", 0.12));
+            Around(v, rng, "mass", p.Value("mass"), sp);
+            Around(v, rng, "posture", p.Value("posture"), sp);
+            Around(v, rng, "torso.length", p.Value("torso.length"), sp);
+            Around(v, rng, "torso.shoulders", p.Value("torso.shoulders"), sp);
+            Around(v, rng, "torso.belly", p.Value("torso.belly"), sp);
+            Around(v, rng, "head.size", p.Value("head.size"), sp);
+            Around(v, rng, "head.round", p.Value("head.round"), sp);
+            Around(v, rng, "head.snout", p.Value("head.snout"), sp);
+            Around(v, rng, "head.nose", p.Value("head.nose"), sp);
+            Around(v, rng, "head.jaw", p.Value("head.jaw"), sp);
+            Around(v, rng, "head.brow", p.Value("head.brow"), sp);
+            SetChoice(v, "head.teeth", PickWeighted(rng, p.Choice("head.teeth")));
+            Around(v, rng, "head.eyeSize", p.Value("head.eyeSize"), sp);
+            SetChoice(v, "head.eyeStyle", PickWeighted(rng, p.Choice("head.eyeStyle")));
+            SetChoice(v, "head.ears", PickWeighted(rng, p.Choice("head.ears")));
+            Around(v, rng, "head.earSize", p.Value("head.earSize"), sp);
+            SetChoice(v, "head.horns", PickWeighted(rng, p.Choice("head.horns")));
+            Around(v, rng, "head.hornSize", p.Value("head.hornSize"), sp);
+            Around(v, rng, "arms.length", p.Value("arms.length"), sp);
+            Around(v, rng, "arms.thickness", p.Value("arms.thickness"), sp);
+            Around(v, rng, "arms.hands", p.Value("arms.hands"), sp);
+            Around(v, rng, "arms.claws", p.Value("arms.claws"), sp);
+            SetChoice(v, "gear.weapon", PickWeighted(rng, p.Choice("gear.weapon")));
+            Around(v, rng, "gear.size", p.Value("gear.size"), sp);
+            Around(v, rng, "legs.length", p.Value("legs.length"), sp);
+            Around(v, rng, "legs.thickness", p.Value("legs.thickness"), sp);
+            SetChoice(v, "legs.stance", PickWeighted(rng, p.Choice("legs.stance")));
+            Around(v, rng, "legs.feet", p.Value("legs.feet"), sp);
+            SetChoice(v, "tail.kind", PickWeighted(rng, p.Choice("tail.kind")));
+            Around(v, rng, "tail.length", p.Value("tail.length"), sp);
+            SetChoice(v, "back.feature", PickWeighted(rng, p.Choice("back.feature")));
+            Around(v, rng, "back.size", p.Value("back.size"), sp);
+            SetChoice(v, "head.noseShape", PickWeighted(rng, p.Choice("head.noseShape")));
+            SetChoice(v, "gear.outfit", PickWeighted(rng, p.Choice("gear.outfit")));
+            SetChoice(v, "gear.helmet", PickWeighted(rng, p.Choice("gear.helmet")));
+            Set(v, "gear.shield", rng.Chance(p.Chance("shield")) ? 1 : 0);
+            Set(v, "gear.pauldrons", rng.Chance(p.Chance("pauldrons")) ? 1 : 0);
+            if (rng.Chance(p.Chance("beard"))) Around(v, rng, "head.beard", p.Value("head.beard"), p.Spread("head.beard", 0.15));
             else Set(v, "head.beard", 0);
         }
 
-        public override FamilyStyleHints StyleHints(string arch)
-        {
-            var h = new FamilyStyleHints
-            {
-                Materials = new Dictionary<string, double> { ["hide"] = 4, ["scales"] = 0.5 },
-                Patterns = new Dictionary<string, double> { ["none"] = 4, ["mottled"] = 1, ["spots"] = 0.6, ["stripes"] = 0.4 },
-                Accents = new Dictionary<string, double> { ["bone"] = 3, ["dark"] = 2, ["gold"] = 0.4 },
-                // goblin greens, olive, grey-green, teal, ochre, dusty violet
-                Coats = new[] { Coats.Green(2.5), Coats.Olive(1.5), Coats.Teal(0.6), Coats.Grey(0.5), Coats.Sand(0.4), Coats.Muted(0.6), Coats.Vivid(0.3) },
-                CountershadeMin = 0.15, CountershadeMax = 0.5,
-                Schemes = new Dictionary<string, double> { ["natural"] = 4, ["analogous"] = 2, ["monochrome"] = 1.2, ["complementary"] = 0.5, ["split"] = 0.3 },
-                SocksChance = 0.05, MaskChance = 0.04, PiebaldChance = 0.02,
-            };
-            switch (arch)
-            {
-                case "troll":
-                    h.Coats = new[] { Coats.Green(1.4), Coats.Olive(1.2), Coats.Teal(1.2), Coats.Slate(1.0), Coats.Grey(1.0), Coats.Muted(0.8), Coats.Brown(0.5) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 2, ["mottled"] = 2, ["blotches"] = 0.6 };
-                    h.WeightMin = 0.5; h.EnergyMax = 0.6;
-                    break;
-                case "golem":
-                    h.Materials = new Dictionary<string, double> { ["stone"] = 6 };
-                    h.Coats = new[] { Coats.Grey(2), Coats.Slate(1.2), Coats.Sand(1), Coats.Silver(0.6), Coats.Rust(0.5), Coats.Brown(0.6),
-                        new CoatPrior("lichen", 0.4, 120, 20, 0.08, 0.25, 0.3, 0.55) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 3, ["mottled"] = 1.5, ["bands"] = 0.5 };
-                    h.GlowChance = 1.0;
-                    h.WeightMin = 0.75; h.WeightMax = 1.0; h.EnergyMax = 0.45;
-                    break;
-                case "ogre":
-                    // green, olive and grey skins; warm tans stay rare (yellow-brown hide read as a bear)
-                    h.Coats = new[] { Coats.Olive(1.6), Coats.Green(1.2), Coats.Grey(0.8), Coats.Slate(0.6), Coats.Muted(0.8), Coats.Teal(0.4), Coats.Tan(0.3) };
-                    h.WeightMin = 0.65; h.EnergyMax = 0.55;
-                    break;
-                case "imp":
-                    h.Coats = new[] { Coats.Crimson(2.5), Coats.Rust(1.2), Coats.Violet(1), Coats.Pink(0.6), Coats.Vivid(0.8), Coats.Black(0.4) };
-                    h.GlowChance = 0.35; h.EnergyMin = 0.55; h.WeightMax = 0.4;
-                    break;
-                case "kobold":
-                    h.Materials = new Dictionary<string, double> { ["scales"] = 4, ["hide"] = 1 };
-                    h.Coats = new[] { Coats.Rust(1.2), Coats.Brown(1), Coats.Green(1), Coats.Blue(0.8), Coats.Sand(0.8), Coats.Teal(0.6), Coats.Crimson(0.5), Coats.Vivid(0.5) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 2, ["dorsal"] = 1.5, ["bands"] = 1, ["spots"] = 1 };
-                    h.EnergyMin = 0.5;
-                    break;
-                case "orc":
-                    h.Coats = new[] { Coats.Green(2), Coats.Olive(1.2), Coats.Grey(1), Coats.Slate(0.6), Coats.Brown(0.6), Coats.Rust(0.3) };
-                    h.Accents = new Dictionary<string, double> { ["dark"] = 3, ["bone"] = 1.5, ["gold"] = 0.4 };
-                    h.WeightMin = 0.4;
-                    break;
-                case "dwarf":
-                    // human skin tones; beards take the marking colour (red-brown to black) or grey
-                    h.Coats = new[] { Coats.Pink(1.5), Coats.Tan(1.2), Coats.Brown(0.8), Coats.Chocolate(0.4) };
-                    h.Schemes = new Dictionary<string, double> { ["natural"] = 5, ["analogous"] = 1 };
-                    h.Accents = new Dictionary<string, double> { ["dark"] = 2, ["gold"] = 1.2, ["bone"] = 0.8 };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 1 };
-                    h.WeightMin = 0.5; h.EnergyMax = 0.6;
-                    break;
-                case "yeti":
-                    // snow white, silver, grey and the brown forest giant
-                    h.Materials = new Dictionary<string, double> { ["fur"] = 6 };
-                    h.Coats = new[] { Coats.Cream(2.5), Coats.Silver(1.2), Coats.Grey(1), Coats.Albino(0.6), Coats.Brown(0.5), Coats.Tan(0.4) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 4, ["saddle"] = 0.5 };
-                    h.MaskChance = 0.08;
-                    h.WeightMin = 0.55;
-                    break;
-            }
-            return h;
-        }
+        public override FamilyStyleHints StyleHints(string arch) => Pack.StyleHints(arch);
 
         public override void AdjustSample(double[] values, Rng rng, string arch)
         {
+            // glowing eyes only make sense with a glow gene
             if (Schema.Get("head.eyeStyle").Options[(int)values[Schema.IndexOf("head.eyeStyle")]].Id == "glow")
                 Set(values, "color.glow", Math.Max(values[Schema.IndexOf("color.glow")], 0.6));
-            // clothing dyes per culture: hue, saturation range, value range
-            var dyes = arch switch
-            {
-                "dwarf" => new[] { (250.0, 0.4, 0.65, 0.25, 0.42, 1.2), (25.0, 0.5, 0.75, 0.28, 0.45, 1.2), (140.0, 0.35, 0.6, 0.22, 0.4, 1.0), (55.0, 0.35, 0.5, 0.25, 0.42, 1.0), (305.0, 0.35, 0.55, 0.22, 0.38, 0.5), (80.0, 0.45, 0.65, 0.42, 0.58, 0.5) },
-                "orc" => new[] { (45.0, 0.3, 0.45, 0.1, 0.25, 1.5), (25.0, 0.5, 0.75, 0.22, 0.38, 1.0), (265.0, 0.04, 0.1, 0.05, 0.15, 1.0), (55.0, 0.35, 0.5, 0.22, 0.4, 1.0), (38.0, 0.5, 0.7, 0.28, 0.42, 0.6) },
-                "imp" => new[] { (265.0, 0.04, 0.1, 0.05, 0.15, 1.5), (25.0, 0.55, 0.8, 0.25, 0.4, 1.0), (305.0, 0.4, 0.65, 0.2, 0.35, 1.0) },
-                _ => new[] { (55.0, 0.35, 0.5, 0.22, 0.4, 2.0), (78.0, 0.12, 0.25, 0.48, 0.66, 1.5), (45.0, 0.3, 0.45, 0.1, 0.25, 1.0), (25.0, 0.45, 0.7, 0.25, 0.42, 0.7), (140.0, 0.3, 0.5, 0.22, 0.4, 0.6) },
-            };
-            var dye = PickColour(rng, dyes);
-            Set(values, "color.clothHue", dye.Item1 + rng.Gaussian(0, 6, 2.0));
-            Set(values, "color.clothSaturation", rng.Range(dye.Item2, dye.Item3));
-            Set(values, "color.clothValue", rng.Range(dye.Item4, dye.Item5));
 
-            // hair: black, browns, auburn, ginger, blond, grey and white (hue, sat range, value range, weight)
-            var hairs = arch switch
+            // clothing dyes and hair colours come from the pack palettes; the draw order is
+            // weighted entry, hue jitter, saturation, value - exactly as before the migration.
+            var adj = Pack.Adjustments;
+            string dyePalette = arch switch
             {
-                "dwarf" => new[] { (40.0, 0.05, 0.15, 0.08, 0.16, 1.0), (38.0, 0.25, 0.4, 0.16, 0.26, 1.2), (30.0, 0.38, 0.52, 0.26, 0.36, 1.2), (45.0, 0.5, 0.65, 0.42, 0.52, 1.0),
-                    (85.0, 0.3, 0.45, 0.62, 0.74, 0.6), (70.0, 0.02, 0.06, 0.5, 0.62, 0.8), (90.0, 0.02, 0.05, 0.8, 0.9, 0.6) },
-                "orc" or "troll" or "ogre" => new[] { (40.0, 0.05, 0.15, 0.06, 0.14, 2.0), (38.0, 0.3, 0.45, 0.14, 0.24, 1.0), (70.0, 0.02, 0.06, 0.45, 0.6, 0.6), (90.0, 0.02, 0.05, 0.78, 0.88, 0.3) },
-                _ => new[] { (40.0, 0.05, 0.15, 0.06, 0.14, 1.5), (38.0, 0.3, 0.45, 0.14, 0.24, 1.0), (70.0, 0.02, 0.06, 0.5, 0.62, 0.5) },
+                "dwarf" => "clothDye.dwarf",
+                "orc" => "clothDye.orc",
+                "imp" => "clothDye.imp",
+                _ => "clothDye.default",
             };
-            var hair = PickColour(rng, hairs);
-            Set(values, "color.hairHue", hair.Item1 + rng.Gaussian(0, 4, 2.0));
-            Set(values, "color.hairSaturation", rng.Range(hair.Item2, hair.Item3));
-            Set(values, "color.hairValue", rng.Range(hair.Item4, hair.Item5));
+            var dye = PickPaletteEntry(rng, adj.Palette(dyePalette));
+            Set(values, "color.clothHue", dye.Hue + rng.Gaussian(0, 6, 2.0));
+            Set(values, "color.clothSaturation", rng.Range(dye.SatMin, dye.SatMax));
+            Set(values, "color.clothValue", rng.Range(dye.ValMin, dye.ValMax));
 
-            string helm = Schema.Get("gear.helmet").Options[(int)values[Schema.IndexOf("gear.helmet")]].Id;
-            string metal = arch switch
+            string hairPalette = arch switch
             {
-                "dwarf" => PickWeighted(rng, ("steel", 2.0), ("bronze", 1.0), ("gold", 0.25)),
-                "orc" => PickWeighted(rng, ("iron", 2.0), ("steel", 1.0), ("bronze", 0.5)),
-                _ => PickWeighted(rng, ("iron", 1.5), ("bronze", 1.0), ("steel", 0.8)),
+                "dwarf" => "hair.dwarf",
+                "orc" or "troll" or "ogre" => "hair.orc",
+                _ => "hair.default",
             };
-            SetChoice(values, "color.metal", helm == "crown" ? "gold" : metal);
+            var hair = PickPaletteEntry(rng, adj.Palette(hairPalette));
+            Set(values, "color.hairHue", hair.Hue + rng.Gaussian(0, 4, 2.0));
+            Set(values, "color.hairSaturation", rng.Range(hair.SatMin, hair.SatMax));
+            Set(values, "color.hairValue", rng.Range(hair.ValMin, hair.ValMax));
 
-            // staff bearers are shamans: mostly robed and hooded
+            // The metal of weapons and gear is drawn first; the crownMetal step in the pack
+            // (helmet == crown) then overrides it with gold. The draw must happen either way.
+            SetChoice(values, "color.metal", PickWeighted(rng, Pack.Archetype(arch).Choice("color.metal")));
+            var crownMetal = adj.RequireStep("crownMetal");
+            if (AdjustmentsData.MatchesOption(OptionIds(crownMetal.Gene), crownMetal.When, (int)values[Schema.IndexOf(crownMetal.Gene)]))
+                SetChoice(values, crownMetal.TargetGene, crownMetal.Then);
+
+            // Staff bearers are shamans: mostly robed and hooded. The pack steps carry the staff
+            // gate (weapon = staff) and the chance values; golems and yetis never get them. The
+            // hood is only rolled for a bare head - the order of these two draws is significant.
             string weapon = Schema.Get("gear.weapon").Options[(int)values[Schema.IndexOf("gear.weapon")]].Id;
             if (weapon == "staff" && arch != "golem" && arch != "yeti")
             {
-                if (rng.Chance(0.6)) SetChoice(values, "gear.outfit", "robe");
-                if (helm == "none" && rng.Chance(0.5)) SetChoice(values, "gear.helmet", "hood");
-            }
-        }
+                var staffRobe = adj.RequireStep("staffRobe");
+                var staffHood = adj.RequireStep("staffHood");
 
-        private static (double, double, double, double, double, double) PickColour(Rng rng, (double, double, double, double, double, double)[] options)
-        {
-            var w = new List<double>();
-            foreach (var o in options) w.Add(o.Item6);
-            return options[rng.Weighted(w)];
+                if (rng.Chance(Pack.Archetype(arch).Chance(staffRobe.ChanceKey, staffRobe.Chance)))
+                    SetChoice(values, staffRobe.TargetGene, staffRobe.Then);
+
+                string helm = Schema.Get("gear.helmet").Options[(int)values[Schema.IndexOf("gear.helmet")]].Id;
+                if (helm == "none" && rng.Chance(Pack.Archetype(arch).Chance(staffHood.ChanceKey, staffHood.Chance)))
+                    SetChoice(values, staffHood.TargetGene.Length > 0 ? staffHood.TargetGene : staffHood.Gene, staffHood.Then);
+            }
         }
 
         // ------------------------------------------------------------------ anatomy

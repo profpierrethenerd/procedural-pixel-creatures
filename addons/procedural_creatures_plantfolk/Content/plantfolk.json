@@ -1,0 +1,213 @@
+{
+  "format": "ppc.content",
+  "formatVersion": 1,
+  "//": "Sampling data for one creature family: archetype priors and style hints. Edit freely, the game reads it at startup. ORDER IS SIGNIFICANT: Rng.Weighted walks a weighted list cumulatively, so reordering a choice or a coat list changes which creature a seed produces even though no number changed. Keys are gene ids; a key that is not a real gene is an error at load time. See docs/CONTENT.md, and run the test suite to see what an edit changed.",
+  "family": "plantfolk",
+  "displayName": "Plantfolk (Extension)",
+  "description": "Example extension: mandrakes, saplings, mushroom folk, flytraps, cacti and blossoms walking on roots, with a dedicated palette rule, leaf shape block and motion module.",
+  "scalarGenes": [
+    "size",
+    "body.height",
+    "body.width",
+    "body.gnarl",
+    "spines",
+    "crown.size",
+    "crown.count",
+    "face.eyeSize",
+    "arms.length",
+    "legs.length",
+    "legs.thickness"
+  ],
+  "choiceGenes": [
+    "crown.shape",
+    "cap.style",
+    "face.eyeStyle",
+    "face.mouth",
+    "arms.kind"
+  ],
+  "chanceGenes": [
+    "crown.kind"
+  ],
+  "archetypes": {
+    "mandrake": {
+      "size": 0.3,
+      "body.height": 0.4,
+      "body.width": 0.65,
+      "body.gnarl": 0.55,
+      "spines": 0.0,
+      "crown.size": 0.55,
+      "crown.count": 0.5,
+      "face.eyeSize": 0.5,
+      "arms.length": 0.45,
+      "legs.length": 0.35,
+      "legs.thickness": 0.5,
+      "crown.shape": [["round", 1.0]],
+      "cap.style": [["amanita", 1.0]],
+      "face.eyeStyle": [["bead", 3.0], ["button", 1.0]],
+      "face.mouth": [["wide", 2.0], ["small", 1.0]],
+      "arms.kind": [["twigs", 2.0], ["vines", 1.0]],
+      "crown.kind": "tuft",
+      "spreads": { "spines": 0.066 }
+    },
+    "sapling": {
+      "size": 0.65,
+      "body.height": 0.75,
+      "body.width": 0.45,
+      "body.gnarl": 0.5,
+      "spines": 0.0,
+      "crown.size": 0.7,
+      "crown.count": 0.6,
+      "face.eyeSize": 0.4,
+      "arms.length": 0.65,
+      "legs.length": 0.35,
+      "legs.thickness": 0.6,
+      "crown.shape": [["round", 2.0], ["conical", 1.2], ["drooping", 0.9]],
+      "cap.style": [["amanita", 1.0]],
+      "face.eyeStyle": [["glow", 1.5], ["bead", 2.0]],
+      "face.mouth": [["none", 2.0], ["wide", 1.0]],
+      "arms.kind": [["twigs", 4.0]],
+      "crown.kind": "foliage",
+      "spreads": { "spines": 0.066 }
+    },
+    "mushroom": {
+      "size": 0.4,
+      "body.height": 0.45,
+      "body.width": 0.6,
+      "body.gnarl": 0.1,
+      "spines": 0.0,
+      "crown.size": 0.7,
+      "crown.count": 0.5,
+      "face.eyeSize": 0.6,
+      "arms.length": 0.3,
+      "legs.length": 0.3,
+      "legs.thickness": 0.6,
+      "crown.shape": [["round", 1.0]],
+      "cap.style": [["amanita", 2.5], ["bolete", 1.5], ["chanterelle", 1.2], ["liberty", 1.0], ["inkcap", 0.8], ["glowcap", 0.8]],
+      "face.eyeStyle": [["button", 3.0], ["bead", 1.0], ["glow", 0.6]],
+      "face.mouth": [["small", 2.0], ["none", 1.0]],
+      "arms.kind": [["none", 3.0], ["leaves", 1.0]],
+      "crown.kind": "cap",
+      "spreads": { "spines": 0.066 }
+    },
+    "flytrap": {
+      "size": 0.5,
+      "body.height": 0.55,
+      "body.width": 0.35,
+      "body.gnarl": 0.1,
+      "spines": 0.0,
+      "crown.size": 0.65,
+      "crown.count": 0.6,
+      "face.eyeSize": 0.4,
+      "arms.length": 0.45,
+      "legs.length": 0.35,
+      "legs.thickness": 0.45,
+      "crown.shape": [["round", 1.0]],
+      "cap.style": [["amanita", 1.0]],
+      "face.eyeStyle": [["bead", 2.0], ["glow", 1.0]],
+      "face.mouth": [["none", 1.0]],
+      "arms.kind": [["leaves", 3.0], ["vines", 1.0]],
+      "crown.kind": "trap",
+      "spreads": { "spines": 0.066 }
+    },
+    "cactus": {
+      "size": 0.45,
+      "body.height": 0.6,
+      "body.width": 0.7,
+      "body.gnarl": 0.2,
+      "spines": 0.7,
+      "crown.size": 0.5,
+      "crown.count": 0.5,
+      "face.eyeSize": 0.45,
+      "arms.length": 0.4,
+      "legs.length": 0.25,
+      "legs.thickness": 0.7,
+      "crown.shape": [["round", 1.0]],
+      "cap.style": [["amanita", 1.0]],
+      "face.eyeStyle": [["bead", 3.0], ["button", 1.0]],
+      "face.mouth": [["small", 2.0], ["wide", 1.0]],
+      "arms.kind": [["twigs", 0.3], ["none", 2.0]],
+      "crown.kind": "flower",
+      "spreads": { "spines": 0.066 }
+    },
+    "bloom": {
+      "size": 0.35,
+      "body.height": 0.5,
+      "body.width": 0.3,
+      "body.gnarl": 0.0,
+      "spines": 0.0,
+      "crown.size": 0.75,
+      "crown.count": 0.7,
+      "face.eyeSize": 0.6,
+      "arms.length": 0.5,
+      "legs.length": 0.4,
+      "legs.thickness": 0.35,
+      "crown.shape": [["round", 1.0]],
+      "cap.style": [["amanita", 1.0]],
+      "face.eyeStyle": [["button", 3.0], ["round", 1.0]],
+      "face.mouth": [["small", 3.0]],
+      "arms.kind": [["leaves", 3.0], ["vines", 1.0]],
+      "crown.kind": "flower",
+      "spreads": { "spines": 0.066 }
+    }
+  },
+  "styleHints": {
+    "base": {
+      "socksChance": 0.0,
+      "maskChance": 0.0,
+      "piebaldChance": 0.0,
+      "glowChance": 0.1,
+      "saturationMin": 0.25,
+      "saturationMax": 0.85,
+      "valueMin": 0.25,
+      "valueMax": 0.8,
+      "countershadeMin": 0.0,
+      "countershadeMax": 0.0,
+      "energyMin": 0.2,
+      "energyMax": 0.7,
+      "weightMin": 0.1,
+      "weightMax": 0.9,
+      "coats": [["brown", 2.0], ["chocolate", 1.0], ["olive", 1.0], ["grey", 0.6], ["sand", 0.6], ["rust", 0.4]],
+      "materials": { "bark": 4.0, "leaf": 1.0 },
+      "patterns": { "none": 3.0, "mottled": 1.0, "stripes": 0.5 },
+      "accents": { "bone": 1.0 },
+      "schemes": { "natural": 3.0, "analogous": 1.0, "complementary": 1.0, "triadic": 1.0, "split": 0.5 }
+    },
+    "archetypes": {
+      "mandrake": {},
+      "sapling": {},
+      "mushroom": {
+        "piebaldChance": 0.1,
+        "glowChance": 0.25,
+        "coats": [["cream", 2.0], ["sand", 1.0], ["tan", 0.6], ["pink", 0.3]],
+        "materials": { "hide": 3.0, "leaf": 1.0 }
+      },
+      "flytrap": {
+        "coats": [["green", 3.0], ["olive", 1.0], ["teal", 0.5]],
+        "materials": { "leaf": 4.0 }
+      },
+      "cactus": {
+        "coats": [["green", 2.0], ["teal", 0.6], ["olive", 0.6], ["sand", 0.3]],
+        "materials": { "leaf": 3.0, "hide": 1.0 },
+        "patterns": { "stripes": 2.0, "none": 1.0 }
+      },
+      "bloom": {
+        "coats": [["green", 3.0], ["olive", 1.0], ["teal", 0.5]],
+        "materials": { "leaf": 4.0 }
+      }
+    }
+  },
+  "adjustments": {
+    "palettes": {
+      "cap.bolete": [[55.0, 0.45, 0.6, 0.3, 0.42, 1.0]],
+      "cap.chanterelle": [[78.0, 0.75, 0.9, 0.62, 0.72, 1.0]],
+      "cap.liberty": [[62.0, 0.3, 0.45, 0.42, 0.55, 1.0]],
+      "cap.inkcap": [[90.0, 0.03, 0.08, 0.8, 0.9, 1.0]],
+      "cap.glowcap": [[285.0, 0.55, 0.75, 0.38, 0.5, 1.0], [205.0, 0.55, 0.75, 0.38, 0.5, 1.0]],
+      "cap.amanita": [[27.0, 0.85, 1.0, 0.45, 0.55, 3.0], [42.0, 0.85, 1.0, 0.45, 0.55, 1.0]],
+      "leaf.sapling": [[125.0, 0.0, 0.0, 0.0, 0.0, 3.0], [150.0, 0.0, 0.0, 0.0, 0.0, 2.0], [95.0, 0.0, 0.0, 0.0, 0.0, 0.7], [62.0, 0.0, 0.0, 0.0, 0.0, 0.8], [32.0, 0.0, 0.0, 0.0, 0.0, 0.7], [355.0, 0.0, 0.0, 0.0, 0.0, 0.5]]
+    },
+    "steps": [
+      {"name": "glowcap", "gene": "cap.style", "when": "glowcap", "then": "glowcap"}
+    ]
+  }
+}

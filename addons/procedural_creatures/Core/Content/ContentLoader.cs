@@ -22,6 +22,9 @@ namespace PixelCreatures.Core.Content
         /// <summary>Reserved key inside an archetype block: sampling spread overrides.</summary>
         public const string SpreadsKey = "spreads";
 
+        /// <summary>Reserved key inside an archetype block: named independent chances, e.g. "shield".</summary>
+        public const string ChancesKey = "chances";
+
         /// <summary>Reads and validates a pack, then returns it. Throws ContentException listing every problem.</summary>
         public static FamilyContent Load(string json, string source, ICreatureFamily family)
         {
@@ -43,9 +46,12 @@ namespace PixelCreatures.Core.Content
 
             if (schema.Contains(SpreadsKey))
                 problems.Add($"the schema has a gene named '{SpreadsKey}', which is reserved inside an archetype block");
+            if (schema.Contains(ChancesKey))
+                problems.Add($"the schema has a gene named '{ChancesKey}', which is reserved inside an archetype block");
 
-            var declaredScalars = ReadGeneList(root, "scalarGenes", source, problems);
-            var declaredChoices = ReadGeneList(root, "choiceGenes", source, problems);
+            var declaredScalars = ReadGeneList(root, "scalarGenes", source, problems, required: true);
+            var declaredChoices = ReadGeneList(root, "choiceGenes", source, problems, required: true);
+            var declaredChances = ReadGeneList(root, "chanceGenes", source, problems, required: false);
 
             // Keep only the entries that are usable. A gene that does not exist, or has the wrong kind,
             // has been reported; dropping it here keeps the archetype pass from tripping over it and
@@ -54,8 +60,9 @@ namespace PixelCreatures.Core.Content
             foreach (var id in declaredScalars)
             {
                 if (!schema.Contains(id)) { problems.Add($"scalarGenes: '{id}' is not a gene of family '{family.Id}'"); continue; }
-                if (schema.Get(id).Kind == GeneKind.Choice) { problems.Add($"scalarGenes: '{id}' is a choice gene; list it under choiceGenes"); continue; }
+                if (schema.Get(id).Kind == GeneKind.Choice) { problems.Add($"scalarGenes: '{id}' is a choice gene; list it under choiceGenes or chanceGenes"); continue; }
                 if (declaredChoices.Contains(id)) { problems.Add($"'{id}' is listed as both a scalar and a choice gene"); continue; }
+                if (declaredChances.Contains(id)) { problems.Add($"'{id}' is listed as both a scalar and a chance gene"); continue; }
                 scalarGenes.Add(id);
             }
             var choiceGenes = new List<string>();
@@ -63,7 +70,15 @@ namespace PixelCreatures.Core.Content
             {
                 if (!schema.Contains(id)) { problems.Add($"choiceGenes: '{id}' is not a gene of family '{family.Id}'"); continue; }
                 if (schema.Get(id).Kind != GeneKind.Choice) { problems.Add($"choiceGenes: '{id}' is a {schema.Get(id).Kind} gene; list it under scalarGenes"); continue; }
+                if (declaredChances.Contains(id)) { problems.Add($"'{id}' is listed as both a choice and a chance gene"); continue; }
                 choiceGenes.Add(id);
+            }
+            var chanceGenes = new List<string>();
+            foreach (var id in declaredChances)
+            {
+                if (!schema.Contains(id)) { problems.Add($"chanceGenes: '{id}' is not a gene of family '{family.Id}'"); continue; }
+                if (schema.Get(id).Kind != GeneKind.Choice) { problems.Add($"chanceGenes: '{id}' is a {schema.Get(id).Kind} gene; only choice genes can be fixed options"); continue; }
+                chanceGenes.Add(id);
             }
 
             var archetypes = new Dictionary<string, ArchetypeData>(StringComparer.Ordinal);
@@ -84,7 +99,7 @@ namespace PixelCreatures.Core.Content
                         problems.Add($"archetypes: '{entry.Key}' is not an archetype of family '{family.Id}' (known: {string.Join(", ", knownArchetypes)})");
                         continue;
                     }
-                    var data = ReadArchetype(entry.Key, entry.Value as JsonObject, entry.Key, source, schema, scalarGenes, choiceGenes, problems);
+                    var data = ReadArchetype(entry.Key, entry.Value as JsonObject, entry.Key, source, schema, scalarGenes, choiceGenes, chanceGenes, problems);
                     if (data != null) archetypes[entry.Key] = data;
                 }
                 // every archetype of the family must be described, so that none can silently fall back
@@ -93,6 +108,7 @@ namespace PixelCreatures.Core.Content
             }
 
             var hints = ReadStyleHints(root["styleHints"] as JsonObject, source, problems);
+            var adjustments = ReadAdjustments(root["adjustments"] as JsonObject, schema, source, problems);
 
             if (problems.Count > 0) throw new ContentException(source, problems);
 
@@ -101,7 +117,7 @@ namespace PixelCreatures.Core.Content
                 source,
                 ReadString(root, "displayName", "the document", source, problems) ?? family.DisplayName,
                 ReadString(root, "description", "the document", source, problems) ?? family.Description,
-                scalarGenes, choiceGenes, archetypes, hints.Base, hints.Archetypes);
+                scalarGenes, choiceGenes, archetypes, hints.Base, hints.Archetypes, chanceGenes, adjustments);
         }
 
         /// <summary>Reads just the 'family' field, so a host can find the right family for a file.</summary>
@@ -118,7 +134,7 @@ namespace PixelCreatures.Core.Content
         // ------------------------------------------------------------------ pieces
 
         private static ArchetypeData? ReadArchetype(string archetypeId, JsonObject? node, string where, string source,
-            GeneSchema schema, List<string> scalarGenes, List<string> choiceGenes, List<string> problems)
+            GeneSchema schema, List<string> scalarGenes, List<string> choiceGenes, List<string> chanceGenes, List<string> problems)
         {
             if (node == null)
             {
@@ -129,6 +145,8 @@ namespace PixelCreatures.Core.Content
             var values = new Dictionary<string, double>(StringComparer.Ordinal);
             var choices = new Dictionary<string, WeightedChoice>(StringComparer.Ordinal);
             var spreads = new Dictionary<string, double>(StringComparer.Ordinal);
+            var fixedChoices = new Dictionary<string, string>(StringComparer.Ordinal);
+            var chances = new Dictionary<string, double>(StringComparer.Ordinal);
 
             foreach (var entry in node)
             {
@@ -148,10 +166,25 @@ namespace PixelCreatures.Core.Content
                     else problems.Add($"{at}: expected an object of gene id to spread");
                     continue;
                 }
-
-                if (!scalarGenes.Contains(key) && !choiceGenes.Contains(key))
+                if (key == ChancesKey)
                 {
-                    problems.Add($"{at}: '{key}' is not listed in scalarGenes or choiceGenes of this pack");
+                    if (entry.Value is JsonObject chanceNode)
+                    {
+                        foreach (var s in chanceNode)
+                        {
+                            if (s.Key.Length == 0) { problems.Add($"{at}: a chance name must not be empty"); continue; }
+                            if (TryNumber(s.Value, out double sv) && !double.IsNaN(sv) && !double.IsInfinity(sv) && sv >= 0 && sv <= 1)
+                                chances[s.Key] = sv;
+                            else problems.Add($"{at}.{s.Key}: expected a probability between 0 and 1");
+                        }
+                    }
+                    else problems.Add($"{at}: expected an object of chance name to probability");
+                    continue;
+                }
+
+                if (!scalarGenes.Contains(key) && !choiceGenes.Contains(key) && !chanceGenes.Contains(key))
+                {
+                    problems.Add($"{at}: '{key}' is not listed in scalarGenes, choiceGenes or chanceGenes of this pack");
                     continue;
                 }
 
@@ -159,6 +192,16 @@ namespace PixelCreatures.Core.Content
                 {
                     if (TryNumber(entry.Value, out double v)) values[key] = v;
                     else problems.Add($"{at}: expected a number");
+                }
+                else if (chanceGenes.Contains(key))
+                {
+                    if (TryString(entry.Value, out string? optionId) && optionId != null)
+                    {
+                        if (schema.Get(key).OptionIndex(optionId) < 0)
+                            problems.Add($"{at}: '{optionId}' is not an option of '{key}' (known: {OptionIds(schema.Get(key))})");
+                        else fixedChoices[key] = optionId;
+                    }
+                    else problems.Add($"{at}: expected a single option id string");
                 }
                 else
                 {
@@ -171,8 +214,10 @@ namespace PixelCreatures.Core.Content
                 if (!values.ContainsKey(gene)) problems.Add($"archetypes.{archetypeId}: no value for scalar gene '{gene}'");
             foreach (var gene in choiceGenes)
                 if (!choices.ContainsKey(gene)) problems.Add($"archetypes.{archetypeId}: no options for choice gene '{gene}'");
+            foreach (var gene in chanceGenes)
+                if (!fixedChoices.ContainsKey(gene)) problems.Add($"archetypes.{archetypeId}: no fixed option for chance gene '{gene}'");
 
-            return new ArchetypeData(archetypeId, values, choices, spreads);
+            return new ArchetypeData(archetypeId, values, choices, spreads, fixedChoices, chances);
         }
 
         private static WeightedChoice? ReadChoice(string geneId, JsonNode? node, string where, string source,
@@ -267,7 +312,7 @@ namespace PixelCreatures.Core.Content
             if (node == null) { problems.Add($"{where}: expected an object"); return null; }
 
             var numbers = new Dictionary<string, double>(StringComparer.Ordinal);
-            List<(string Coat, double Weight)>? coats = null;
+            List<CoatSpec>? coats = null;
             List<(double Hue, double Spread, double Weight)>? hues = null;
             Dictionary<string, double>? materials = null, patterns = null, accents = null, schemes = null;
 
@@ -311,27 +356,54 @@ namespace PixelCreatures.Core.Content
             return new StyleHintData(numbers, coats, hues, materials, patterns, accents, schemes);
         }
 
-        private static List<(string Coat, double Weight)>? ReadCoatList(JsonNode? node, string where, List<string> problems)
+        /// <summary>
+        /// Reads coats as specs. Short entries are [id, weight] for a library coat; full entries are
+        /// [id, weight, hue, spread, satMin, satMax, valueMin, valueMax] for a custom coat. A full
+        /// entry whose ranges exactly match the library coat of the same id is flagged short, so the
+        /// writer writes it back in the short form.
+        /// </summary>
+        private static List<CoatSpec>? ReadCoatList(JsonNode? node, string where, List<string> problems)
         {
             var array = node as JsonArray;
             if (array == null) { problems.Add($"{where}: expected a list of [coat, weight] pairs"); return null; }
-            var list = new List<(string, double)>();
+            var list = new List<CoatSpec>();
             if (array.Count == 0) problems.Add($"{where}: the list is empty");
             for (int i = 0; i < array.Count; i++)
             {
                 var pair = array[i] as JsonArray;
-                if (pair == null || pair.Count != 2) { problems.Add($"{where}[{i}]: expected a pair [coat, weight]"); continue; }
+                if (pair == null || (pair.Count != 2 && pair.Count != 8))
+                {
+                    problems.Add($"{where}[{i}]: expected [id, weight] or [id, weight, hue, spread, satMin, satMax, valueMin, valueMax]");
+                    continue;
+                }
                 if (pair[0] is not JsonValue v || !v.TryGetValue(out string? id) || string.IsNullOrEmpty(id))
                 {
                     problems.Add($"{where}[{i}]: the coat must be a string");
                     continue;
                 }
-                if (!Coats.IsKnown(id!)) { problems.Add($"{where}[{i}]: '{id}' is not a known coat"); continue; }
-                if (!TryNumber(pair[1], out double w) || w < 0) { problems.Add($"{where}[{i}]: '{id}' needs a finite weight of at least 0"); continue; }
-                list.Add((id!, w));
+                if (!TryNumber(pair[1], out double w) || w < 0)
+                {
+                    problems.Add($"{where}[{i}]: '{id}' needs a finite weight of at least 0");
+                    continue;
+                }
+                if (pair.Count == 2)
+                {
+                    if (!Coats.IsKnown(id!)) { problems.Add($"{where}[{i}]: '{id}' is not a known coat"); continue; }
+                    list.Add(new CoatSpec(Coats.ById(id!, w), true));
+                }
+                else
+                {
+                    bool ok = true;
+                    var nums = new double[6];
+                    for (int k = 0; k < 6; k++)
+                        if (!TryNumber(pair[2 + k], out nums[k])) { ok = false; break; }
+                    if (!ok) { problems.Add($"{where}[{i}]: '{id}' needs numeric hue, spread and ranges"); continue; }
+                    var prior = new CoatPrior(id!, w, nums[0], nums[1], nums[2], nums[3], nums[4], nums[5]);
+                    list.Add(new CoatSpec(prior, StyleHintData.MatchesLibrary(prior)));
+                }
             }
             double total = 0;
-            foreach (var c in list) total += c.Item2;
+            foreach (var c in list) total += c.Weight;
             if (list.Count > 0 && total <= 0) problems.Add($"{where}: all weights are zero, so no coat can be sampled");
             return list;
         }
@@ -375,9 +447,10 @@ namespace PixelCreatures.Core.Content
             return map;
         }
 
-        private static List<string> ReadGeneList(JsonObject root, string field, string source, List<string> problems)
+        private static List<string> ReadGeneList(JsonObject root, string field, string source, List<string> problems, bool required = true)
         {
             var list = new List<string>();
+            if (root[field] == null && !required) return list;
             if (root[field] is not JsonArray array)
             {
                 problems.Add($"'{field}' is missing or is not a list of gene ids");
@@ -392,8 +465,164 @@ namespace PixelCreatures.Core.Content
                 }
                 else problems.Add($"{field}[{i}]: expected a gene id string");
             }
-            if (list.Count == 0) problems.Add($"'{field}' is empty");
+            if (list.Count == 0 && required) problems.Add($"'{field}' is empty");
             return list;
+        }
+
+        /// <summary>Reads the optional adjustments block: HSV palettes and named post sampling steps.</summary>
+        private static AdjustmentsData ReadAdjustments(JsonObject? node, GeneSchema schema, string source, List<string> problems)
+        {
+            if (node == null) return AdjustmentsData.Empty;
+
+            var palettes = new Dictionary<string, IReadOnlyList<AdjustmentsData.HsvEntry>>(StringComparer.Ordinal);
+            var steps = new List<AdjustmentsData.AdjustmentStep>();
+
+            foreach (var entry in node)
+            {
+                if (entry.Key == "palettes")
+                {
+                    if (entry.Value is not JsonObject palNode)
+                    {
+                        problems.Add("adjustments.palettes: expected an object of name to palette");
+                        continue;
+                    }
+                    foreach (var pal in palNode)
+                    {
+                        var entries = ReadHsvPalette(pal.Value, $"adjustments.palettes.{pal.Key}", problems);
+                        if (entries != null) palettes[pal.Key] = entries;
+                    }
+                }
+                else if (entry.Key == "steps")
+                {
+                    if (entry.Value is not JsonArray stepArray)
+                    {
+                        problems.Add("adjustments.steps: expected a list of step objects");
+                        continue;
+                    }
+                    for (int i = 0; i < stepArray.Count; i++)
+                    {
+                        var step = ReadAdjustmentStep(stepArray[i] as JsonObject, $"adjustments.steps[{i}]", schema, problems);
+                        if (step != null) steps.Add(step);
+                    }
+                }
+                else problems.Add($"adjustments.{entry.Key}: expected 'palettes' or 'steps'");
+            }
+
+            return new AdjustmentsData(palettes, steps);
+        }
+
+        private static List<AdjustmentsData.HsvEntry>? ReadHsvPalette(JsonNode? node, string where, List<string> problems)
+        {
+            var array = node as JsonArray;
+            if (array == null) { problems.Add($"{where}: expected a list of [hue, satMin, satMax, valueMin, valueMax, weight] entries"); return null; }
+            var list = new List<AdjustmentsData.HsvEntry>();
+            if (array.Count == 0) problems.Add($"{where}: the palette is empty");
+            for (int i = 0; i < array.Count; i++)
+            {
+                var entry = array[i] as JsonArray;
+                if (entry == null || entry.Count != 6)
+                {
+                    problems.Add($"{where}[{i}]: expected [hue, satMin, satMax, valueMin, valueMax, weight]");
+                    continue;
+                }
+                var nums = new double[6];
+                bool ok = true;
+                for (int k = 0; k < 6; k++)
+                    if (!TryNumber(entry[k], out nums[k])) { ok = false; break; }
+                if (!ok) { problems.Add($"{where}[{i}]: all six fields must be numbers"); continue; }
+                if (nums[5] < 0) { problems.Add($"{where}[{i}]: the weight must be at least 0"); continue; }
+                list.Add(new AdjustmentsData.HsvEntry(nums[0], nums[1], nums[2], nums[3], nums[4], nums[5]));
+            }
+            return list;
+        }
+
+        private static AdjustmentsData.AdjustmentStep? ReadAdjustmentStep(JsonObject? node, string where, GeneSchema schema, List<string> problems)
+        {
+            if (node == null) { problems.Add($"{where}: expected an object"); return null; }
+
+            string name = "", gene = "", chanceKey = "", when = "", then = "", targetGene = "";
+            double chance = 0;
+
+            foreach (var entry in node)
+            {
+                string at = $"{where}.{entry.Key}";
+                switch (entry.Key)
+                {
+                    case "name":
+                        if (TryString(entry.Value, out string? s) && s != null && s.Length > 0) name = s;
+                        else problems.Add($"{at}: the step needs a non empty name");
+                        break;
+                    case "gene":
+                        if (TryString(entry.Value, out string? gs) && gs != null) gene = gs;
+                        else problems.Add($"{at}: expected a gene id string");
+                        break;
+                    case "chanceKey":
+                        if (TryString(entry.Value, out string? cs) && cs != null) chanceKey = cs;
+                        else problems.Add($"{at}: expected a string");
+                        break;
+                    case "targetGene":
+                        if (TryString(entry.Value, out string? tgs) && tgs != null) targetGene = tgs;
+                        else problems.Add($"{at}: expected a gene id string");
+                        break;
+                    case "when":
+                        if (TryString(entry.Value, out string? ws) && ws != null) when = ws;
+                        else problems.Add($"{at}: expected a string");
+                        break;
+                    case "then":
+                        if (TryString(entry.Value, out string? ts) && ts != null) then = ts;
+                        else problems.Add($"{at}: expected a string");
+                        break;
+                    case "chance":
+                        if (TryNumber(entry.Value, out double cv) && cv >= 0 && cv <= 1) chance = cv;
+                        else problems.Add($"{at}: expected a probability between 0 and 1");
+                        break;
+                    default:
+                        problems.Add($"{at}: unknown step field (known: name, gene, chanceKey, targetGene, when, then, chance)");
+                        break;
+                }
+            }
+
+            if (name.Length == 0) { problems.Add($"{where}: the step has no name"); return null; }
+
+            if (gene.Length > 0)
+            {
+                if (!schema.Contains(gene))
+                {
+                    problems.Add($"{where}: '{gene}' is not a gene of family '{schema.FamilyId}'");
+                }
+                else
+                {
+                    var def = schema.Get(gene);
+                    if (def.Kind == GeneKind.Choice)
+                    {
+                        foreach (var term in when.Split(','))
+                        {
+                            string t = term.Trim();
+                            if (t.Length == 0) continue;
+                            string opt = t[0] == '!' ? t.Substring(1) : t;
+                            if (def.OptionIndex(opt) < 0)
+                                problems.Add($"{where}.when: '{opt}' is not an option of '{gene}' (known: {OptionIds(def)})");
+                        }
+                    }
+                }
+            }
+
+            string writeGene = targetGene.Length > 0 ? targetGene : gene;
+            if (writeGene.Length > 0)
+            {
+                if (!schema.Contains(writeGene))
+                {
+                    problems.Add($"{where}.targetGene: '{writeGene}' is not a gene of family '{schema.FamilyId}'");
+                }
+                else if (then.Length > 0)
+                {
+                    var def = schema.Get(writeGene);
+                    if (def.Kind == GeneKind.Choice && def.OptionIndex(then) < 0)
+                        problems.Add($"{where}.then: '{then}' is not an option of '{writeGene}' (known: {OptionIds(def)})");
+                }
+            }
+
+            return new AdjustmentsData.AdjustmentStep(name, gene, chanceKey, when, then, chance, targetGene);
         }
 
         // ------------------------------------------------------------------ small helpers
@@ -434,6 +663,13 @@ namespace PixelCreatures.Core.Content
             if (root[field] == null) { problems.Add($"{where}: '{field}' is missing"); return null; }
             if (!TryNumber(root[field], out double v)) { problems.Add($"{where}.{field}: expected a number"); return null; }
             return v;
+        }
+
+        private static bool TryString(JsonNode? node, out string? value)
+        {
+            value = null;
+            if (node is not JsonValue v) return false;
+            return v.TryGetValue(out value);
         }
 
         private static string? ReadString(JsonObject root, string field, string where, string source, List<string> problems)

@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using PixelCreatures.Core;
+using PixelCreatures.Core.Families;
+using PixelCreatures.Core.Genetics;
 
 namespace PixelCreatures.Harness
 {

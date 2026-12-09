@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using PixelCreatures.Core;
 using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Core.Content;
 using PixelCreatures.Core.Genetics;
 using PixelCreatures.Core.Shapes;
 
@@ -13,8 +14,10 @@ namespace PixelCreatures.Plantfolk
 {
     public sealed class PlantfolkFamily : CreatureFamilyBase
     {
-        public override string Id => "plantfolk";
-        public override string DisplayName => "Plantfolk (Extension)";
+        public const string FamilyId = "plantfolk";
+        public const string FamilyDisplayName = "Plantfolk (Extension)";
+        public override string Id => FamilyId;
+        public override string DisplayName => FamilyDisplayName;
         public override string Description => "Example extension: mandrakes, saplings, mushroom folk, flytraps, cacti and blossoms walking on roots, with a dedicated palette rule, leaf shape block and motion module.";
         public override int Order => 200;
         public override string PaletteRuleId => "plantfolk";
@@ -83,115 +86,77 @@ namespace PixelCreatures.Plantfolk
             return b.Build();
         }
 
-        private sealed class Prior
-        {
-            public double Size, Height, Width, Gnarl, Spines, CrownSize, CrownCount, EyeSize, ArmLen, LegLen, LegTh;
-            public string Crown = "tuft";
-            public (string, double)[] Arms = { ("twigs", 1) }, Eyes = { ("bead", 1) }, Mouth = { ("small", 1) };
-        }
+        // ------------------------------------------------------------------ sampling
 
-        private static Prior PriorFor(string arch) => arch switch
+        /// <summary>The loaded content pack of this family.</summary>
+        private static FamilyContent Pack => CreatureContent.Require(FamilyId);
+
+        private static AdjustmentsData.HsvEntry PickPaletteEntry(Rng rng, IReadOnlyList<AdjustmentsData.HsvEntry> entries)
         {
-            "sapling" => new Prior { Size = 0.65, Height = 0.75, Width = 0.45, Gnarl = 0.5, Spines = 0, CrownSize = 0.7, CrownCount = 0.6, EyeSize = 0.4, ArmLen = 0.65, LegLen = 0.35, LegTh = 0.6, Crown = "foliage",
-                Arms = new[] { ("twigs", 4.0) }, Eyes = new[] { ("glow", 1.5), ("bead", 2.0) }, Mouth = new[] { ("none", 2.0), ("wide", 1.0) } },
-            "mushroom" => new Prior { Size = 0.4, Height = 0.45, Width = 0.6, Gnarl = 0.1, Spines = 0, CrownSize = 0.7, CrownCount = 0.5, EyeSize = 0.6, ArmLen = 0.3, LegLen = 0.3, LegTh = 0.6, Crown = "cap",
-                Arms = new[] { ("none", 3.0), ("leaves", 1.0) }, Eyes = new[] { ("button", 3.0), ("bead", 1.0), ("glow", 0.6) }, Mouth = new[] { ("small", 2.0), ("none", 1.0) } },
-            "flytrap" => new Prior { Size = 0.5, Height = 0.55, Width = 0.35, Gnarl = 0.1, Spines = 0, CrownSize = 0.65, CrownCount = 0.6, EyeSize = 0.4, ArmLen = 0.45, LegLen = 0.35, LegTh = 0.45, Crown = "trap",
-                Arms = new[] { ("leaves", 3.0), ("vines", 1.0) }, Eyes = new[] { ("bead", 2.0), ("glow", 1.0) }, Mouth = new[] { ("none", 1.0) } },
-            "cactus" => new Prior { Size = 0.45, Height = 0.6, Width = 0.7, Gnarl = 0.2, Spines = 0.7, CrownSize = 0.5, CrownCount = 0.5, EyeSize = 0.45, ArmLen = 0.4, LegLen = 0.25, LegTh = 0.7, Crown = "flower",
-                Arms = new[] { ("twigs", 0.3), ("none", 2.0) }, Eyes = new[] { ("bead", 3.0), ("button", 1.0) }, Mouth = new[] { ("small", 2.0), ("wide", 1.0) } },
-            "bloom" => new Prior { Size = 0.35, Height = 0.5, Width = 0.3, Gnarl = 0.0, Spines = 0, CrownSize = 0.75, CrownCount = 0.7, EyeSize = 0.6, ArmLen = 0.5, LegLen = 0.4, LegTh = 0.35, Crown = "flower",
-                Arms = new[] { ("leaves", 3.0), ("vines", 1.0) }, Eyes = new[] { ("button", 3.0), ("round", 1.0) }, Mouth = new[] { ("small", 3.0) } },
-            _ => new Prior { Size = 0.3, Height = 0.4, Width = 0.65, Gnarl = 0.55, Spines = 0, CrownSize = 0.55, CrownCount = 0.5, EyeSize = 0.5, ArmLen = 0.45, LegLen = 0.35, LegTh = 0.5, Crown = "tuft",
-                Arms = new[] { ("twigs", 2.0), ("vines", 1.0) }, Eyes = new[] { ("bead", 3.0), ("button", 1.0) }, Mouth = new[] { ("wide", 2.0), ("small", 1.0) } },
-        };
+            // A single-entry palette is a fixed colour, not a roll: the old code for fixed cap
+            // styles consumed no randomness, and neither do these.
+            if (entries.Count == 1) return entries[0];
+            var w = new List<double>(entries.Count);
+            foreach (var e in entries) w.Add(e.Weight);
+            return entries[rng.Weighted(w)];
+        }
 
         public override void SampleAnatomy(double[] v, Rng rng, string arch)
         {
-            var p = PriorFor(arch);
+            var p = Pack.Archetype(arch);
             SetChoice(v, "form", arch);
             const double sp = 0.11;
-            Around(v, rng, "size", p.Size, 0.12);
-            Around(v, rng, "body.height", p.Height, sp);
-            Around(v, rng, "body.width", p.Width, sp);
-            Around(v, rng, "body.gnarl", p.Gnarl, sp);
-            Around(v, rng, "spines", p.Spines, sp * 0.6);
-            SetChoice(v, "crown.kind", p.Crown);
-            Around(v, rng, "crown.size", p.CrownSize, sp);
-            Around(v, rng, "crown.count", p.CrownCount, sp);
-            Around(v, rng, "face.eyeSize", p.EyeSize, sp);
-            SetChoice(v, "face.eyeStyle", PickWeighted(rng, p.Eyes));
-            SetChoice(v, "face.mouth", PickWeighted(rng, p.Mouth));
-            SetChoice(v, "arms.kind", PickWeighted(rng, p.Arms));
-            Around(v, rng, "arms.length", p.ArmLen, sp);
-            Around(v, rng, "legs.length", p.LegLen, sp);
-            Around(v, rng, "legs.thickness", p.LegTh, sp);
-            SetChoice(v, "crown.shape", arch == "sapling" ? PickWeighted(rng, ("round", 2.0), ("conical", 1.2), ("drooping", 0.9)) : "round");
-            SetChoice(v, "cap.style", arch == "mushroom"
-                ? PickWeighted(rng, ("amanita", 2.5), ("bolete", 1.5), ("chanterelle", 1.2), ("liberty", 1.0), ("inkcap", 0.8), ("glowcap", 0.8))
-                : "amanita");
+            // The order of these calls is the random stream: rearranging them changes every creature.
+            Around(v, rng, "size", p.Value("size"), p.Spread("size", 0.12));
+            Around(v, rng, "body.height", p.Value("body.height"), sp);
+            Around(v, rng, "body.width", p.Value("body.width"), sp);
+            Around(v, rng, "body.gnarl", p.Value("body.gnarl"), sp);
+            Around(v, rng, "spines", p.Value("spines"), p.Spread("spines", sp * 0.6));
+            SetChoice(v, "crown.kind", p.FixedChoice("crown.kind"));
+            Around(v, rng, "crown.size", p.Value("crown.size"), sp);
+            Around(v, rng, "crown.count", p.Value("crown.count"), sp);
+            Around(v, rng, "face.eyeSize", p.Value("face.eyeSize"), sp);
+            SetChoice(v, "face.eyeStyle", PickWeighted(rng, p.Choice("face.eyeStyle")));
+            SetChoice(v, "face.mouth", PickWeighted(rng, p.Choice("face.mouth")));
+            SetChoice(v, "arms.kind", PickWeighted(rng, p.Choice("arms.kind")));
+            Around(v, rng, "arms.length", p.Value("arms.length"), sp);
+            Around(v, rng, "legs.length", p.Value("legs.length"), sp);
+            Around(v, rng, "legs.thickness", p.Value("legs.thickness"), sp);
+            // Only saplings roll a canopy shape and only mushrooms a cap style; the other
+            // archetypes hold a single fixed option in the pack and consume no randomness.
+            if (arch == "sapling") SetChoice(v, "crown.shape", PickWeighted(rng, p.Choice("crown.shape")));
+            else SetChoice(v, "crown.shape", p.Choice("crown.shape")!.OptionIds[0]);
+            if (arch == "mushroom") SetChoice(v, "cap.style", PickWeighted(rng, p.Choice("cap.style")));
+            else SetChoice(v, "cap.style", p.Choice("cap.style")!.OptionIds[0]);
         }
 
-        public override FamilyStyleHints StyleHints(string arch)
-        {
-            var h = new FamilyStyleHints
-            {
-                Materials = new Dictionary<string, double> { ["bark"] = 4, ["leaf"] = 1 },
-                Patterns = new Dictionary<string, double> { ["none"] = 3, ["mottled"] = 1, ["stripes"] = 0.5 },
-                Accents = new Dictionary<string, double> { ["bone"] = 1 },
-                // bark: brown, dark oak, mossy olive, birch grey, pale driftwood, red cedar
-                Coats = new[] { Coats.Brown(2), Coats.Chocolate(1), Coats.Olive(1), Coats.Grey(0.6), Coats.Sand(0.6), Coats.Rust(0.4) },
-                CountershadeMin = 0.0, CountershadeMax = 0.0,
-                Schemes = new Dictionary<string, double> { ["natural"] = 3, ["analogous"] = 1, ["complementary"] = 1, ["triadic"] = 1, ["split"] = 0.5 },
-                SocksChance = 0.0, MaskChance = 0.0, PiebaldChance = 0.0,
-            };
-            switch (arch)
-            {
-                case "mushroom":
-                    h.Materials = new Dictionary<string, double> { ["hide"] = 3, ["leaf"] = 1 };
-                    h.Coats = new[] { Coats.Cream(2), Coats.Sand(1), Coats.Tan(0.6), Coats.Pink(0.3) };
-                    h.GlowChance = 0.25;
-                    h.PiebaldChance = 0.1;
-                    break;
-                case "flytrap":
-                case "bloom":
-                    h.Materials = new Dictionary<string, double> { ["leaf"] = 4 };
-                    h.Coats = new[] { Coats.Green(3), Coats.Olive(1), Coats.Teal(0.5) };
-                    break;
-                case "cactus":
-                    h.Materials = new Dictionary<string, double> { ["leaf"] = 3, ["hide"] = 1 };
-                    h.Coats = new[] { Coats.Green(2), Coats.Teal(0.6), Coats.Olive(0.6), Coats.Sand(0.3) };
-                    h.Patterns = new Dictionary<string, double> { ["stripes"] = 2, ["none"] = 1 };
-                    break;
-            }
-            h.EnergyMax = 0.7;
-            return h;
-        }
+        public override FamilyStyleHints StyleHints(string arch) => Pack.StyleHints(arch);
 
         public override void AdjustSample(double[] values, Rng rng, string arch)
         {
             if (Schema.Get("face.eyeStyle").Options[(int)values[Schema.IndexOf("face.eyeStyle")]].Id == "glow")
                 Set(values, "color.glow", Math.Max(values[Schema.IndexOf("color.glow")], 0.6));
+            var adj = Pack.Adjustments;
             // foliage: spring green, fir green, autumn gold and red, blossom pink (saplings); greens otherwise
-            double leaf = arch == "sapling"
-                ? PickWeighted(rng, ("125", 3.0), ("150", 2.0), ("95", 0.7), ("62", 0.8), ("32", 0.7), ("355", 0.5)) switch { var h => double.Parse(h, System.Globalization.CultureInfo.InvariantCulture) }
-                : 132;
+            double leaf = arch == "sapling" ? PickPaletteEntry(rng, adj.Palette("leaf.sapling")).Hue : 132;
             Set(values, "color.leafHue", leaf + rng.Gaussian(0, 6, 2.0));
             // mushroom caps: red fly agaric, brown bolete, yellow chanterelle, tan liberty cap, white ink cap, violet glow cap
             string cap = Schema.Get("cap.style").Options[(int)values[Schema.IndexOf("cap.style")]].Id;
-            var (hue, s0, s1, v0, v1) = cap switch
-            {
-                "bolete" => (55.0, 0.45, 0.6, 0.3, 0.42),
-                "chanterelle" => (78.0, 0.75, 0.9, 0.62, 0.72),
-                "liberty" => (62.0, 0.3, 0.45, 0.42, 0.55),
-                "inkcap" => (90.0, 0.03, 0.08, 0.8, 0.9),
-                "glowcap" => (rng.Chance(0.5) ? 285.0 : 205.0, 0.55, 0.75, 0.38, 0.5),
-                _ => (rng.Chance(0.75) ? 27.0 : 42.0, 0.85, 1.0, 0.45, 0.55),
-            };
-            Set(values, "color.clothHue", hue + rng.Gaussian(0, 4, 2.0));
-            Set(values, "color.clothSaturation", rng.Range(s0, s1));
-            Set(values, "color.clothValue", rng.Range(v0, v1));
-            if (cap == "glowcap") Set(values, "color.glow", Math.Max(values[Schema.IndexOf("color.glow")], 0.7));
+            var e = PickPaletteEntry(rng, adj.Palette("cap." + cap));
+            Set(values, "color.clothHue", e.Hue + rng.Gaussian(0, 4, 2.0));
+            Set(values, "color.clothSaturation", rng.Range(e.SatMin, e.SatMax));
+            Set(values, "color.clothValue", rng.Range(e.ValMin, e.ValMax));
+            var glowcap = adj.RequireStep("glowcap");
+            if (AdjustmentsData.MatchesOption(OptionIds("cap.style"), glowcap.When, (int)values[Schema.IndexOf(glowcap.Gene)]))
+                Set(values, "color.glow", Math.Max(values[Schema.IndexOf("color.glow")], 0.7));
+        }
+
+        private string[] OptionIds(string geneId)
+        {
+            var o = Schema.Get(geneId).Options;
+            var ids = new string[o.Count];
+            for (int i = 0; i < ids.Length; i++) ids[i] = o[i].Id;
+            return ids;
         }
 
         public override CreatureAnatomy BuildAnatomy(CreatureGenome g, CreatureRegistry registry)

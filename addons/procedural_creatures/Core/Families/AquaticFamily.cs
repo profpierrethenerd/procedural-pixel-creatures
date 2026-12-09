@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Core.Content;
 using PixelCreatures.Core.Genetics;
 using PixelCreatures.Core.Motion;
 using PixelCreatures.Core.Shapes;
@@ -12,9 +13,12 @@ namespace PixelCreatures.Core.Families
 {
     public sealed class AquaticFamily : CreatureFamilyBase
     {
-        public override string Id => "aquatic";
-        public override string DisplayName => "Aquatic Creatures";
-        public override string Description => "Reef fish, sharks, rays, pufferfish, anglerfish and eels: streamlined bodies with paired and unpaired fins, tail strokes or undulating pectoral fins, hovering in open water and resting on the bottom.";
+        public const string FamilyId = "aquatic";
+        public const string FamilyDisplayName = "Aquatic Creatures";
+        public const string FamilyDescription = "Reef fish, sharks, rays, pufferfish, anglerfish and eels: streamlined bodies with paired and unpaired fins, tail strokes or undulating pectoral fins, hovering in open water and resting on the bottom.";
+        public override string Id => FamilyId;
+        public override string DisplayName => FamilyDisplayName;
+        public override string Description => FamilyDescription;
         public override int Order => 70;
 
         private static readonly ArchetypeInfo[] ArchetypeList =
@@ -74,126 +78,40 @@ namespace PixelCreatures.Core.Families
             return b.Build();
         }
 
-        private sealed class Prior
-        {
-            public double Size, Len, Depth, Width, HeadSize, Snout, Jaw, EyeSize, Pect, Pelvic, Dorsal, Anal, TailLen, TailSize;
-            public string Style = "tail";
-            public (string, double)[] Teeth = { ("none", 1) }, Eyes = { ("round", 1) }, Extra = { ("none", 1) }, DorsalShape = { ("pointed", 1) }, Tail = { ("fan", 1) };
-        }
+        // ------------------------------------------------------------------ sampling
 
-        private static Prior PriorFor(string arch) => arch switch
-        {
-            "shark" => new Prior
-            {
-                Size = 0.7, Len = 0.8, Depth = 0.35, Width = 0.5, HeadSize = 0.5, Snout = 0.75, Jaw = 0.65, EyeSize = 0.3, Pect = 0.8, Pelvic = 0.3, Dorsal = 0.8, Anal = 0.2, TailLen = 0.6, TailSize = 0.7,
-                Teeth = new[] { ("fangs", 3.0), ("small", 1.0) }, Eyes = new[] { ("bead", 4.0), ("glow", 0.3) }, DorsalShape = new[] { ("blade", 4.0) }, Tail = new[] { ("crescent", 4.0), ("forked", 1.0) },
-            },
-            "ray" => new Prior
-            {
-                Size = 0.6, Len = 0.45, Depth = 0.1, Width = 0.95, HeadSize = 0.4, Snout = 0.3, Jaw = 0.3, EyeSize = 0.35, Pect = 1.0, Pelvic = 0.2, Dorsal = 0.1, Anal = 0.0, TailLen = 0.9, TailSize = 0.3,
-                Style = "wings", Eyes = new[] { ("bead", 3.0), ("round", 1.0) }, DorsalShape = new[] { ("none", 4.0) }, Tail = new[] { ("whip", 4.0) },
-            },
-            "puffer" => new Prior
-            {
-                Size = 0.35, Len = 0.2, Depth = 0.9, Width = 0.95, HeadSize = 0.55, Snout = 0.15, Jaw = 0.3, EyeSize = 0.8, Pect = 0.45, Pelvic = 0.0, Dorsal = 0.35, Anal = 0.3, TailLen = 0.25, TailSize = 0.45,
-                Eyes = new[] { ("button", 3.0), ("round", 1.0) }, Extra = new[] { ("spikes", 4.0), ("none", 1.0) }, DorsalShape = new[] { ("pointed", 2.0), ("none", 1.0) }, Tail = new[] { ("fan", 4.0) },
-            },
-            "angler" => new Prior
-            {
-                Size = 0.5, Len = 0.35, Depth = 0.75, Width = 0.7, HeadSize = 0.95, Snout = 0.2, Jaw = 0.95, EyeSize = 0.4, Pect = 0.4, Pelvic = 0.2, Dorsal = 0.3, Anal = 0.3, TailLen = 0.3, TailSize = 0.4,
-                Teeth = new[] { ("sabre", 3.0), ("fangs", 2.0) }, Eyes = new[] { ("bead", 2.0), ("glow", 2.0) }, Extra = new[] { ("lure", 5.0) }, DorsalShape = new[] { ("spines", 2.0), ("none", 1.0) }, Tail = new[] { ("fan", 3.0) },
-            },
-            "eel" => new Prior
-            {
-                Size = 0.55, Len = 0.95, Depth = 0.15, Width = 0.5, HeadSize = 0.4, Snout = 0.55, Jaw = 0.55, EyeSize = 0.35, Pect = 0.25, Pelvic = 0.0, Dorsal = 0.4, Anal = 0.4, TailLen = 1.0, TailSize = 0.35,
-                Style = "undulate", Teeth = new[] { ("small", 2.0), ("fangs", 1.0) }, Eyes = new[] { ("bead", 3.0), ("round", 1.0) }, Extra = new[] { ("none", 3.0), ("barbels", 1.0) },
-                DorsalShape = new[] { ("sail", 3.0), ("none", 1.0) }, Tail = new[] { ("pointed", 3.0), ("fan", 1.0) },
-            },
-            _ => new Prior
-            {
-                Size = 0.35, Len = 0.35, Depth = 0.75, Width = 0.35, HeadSize = 0.5, Snout = 0.3, Jaw = 0.35, EyeSize = 0.65, Pect = 0.55, Pelvic = 0.45, Dorsal = 0.6, Anal = 0.5, TailLen = 0.35, TailSize = 0.6,
-                Eyes = new[] { ("round", 3.0), ("button", 1.0) }, Extra = new[] { ("none", 4.0), ("barbels", 0.6) },
-                DorsalShape = new[] { ("pointed", 2.0), ("sail", 1.5), ("spines", 1.0) }, Tail = new[] { ("fan", 2.0), ("forked", 2.0), ("crescent", 0.6) },
-            },
-        };
+        /// <summary>The loaded content pack of this family.</summary>
+        private static FamilyContent Pack => CreatureContent.Require(FamilyId);
 
         public override void SampleAnatomy(double[] v, Rng rng, string arch)
         {
-            var p = PriorFor(arch);
+            var p = Pack.Archetype(arch);
             SetChoice(v, "form", arch);
             const double sp = 0.11;
-            Around(v, rng, "size", p.Size, 0.13);
-            Around(v, rng, "body.length", p.Len, sp);
-            Around(v, rng, "body.depth", p.Depth, sp);
-            Around(v, rng, "body.width", p.Width, sp);
-            SetChoice(v, "swim.style", p.Style);
-            Around(v, rng, "head.size", p.HeadSize, sp);
-            Around(v, rng, "head.snout", p.Snout, sp);
-            Around(v, rng, "head.jaw", p.Jaw, sp);
-            SetChoice(v, "head.teeth", PickWeighted(rng, p.Teeth));
-            Around(v, rng, "head.eyeSize", p.EyeSize, sp);
-            SetChoice(v, "head.eyeStyle", PickWeighted(rng, p.Eyes));
-            SetChoice(v, "head.extra", PickWeighted(rng, p.Extra));
-            Around(v, rng, "fins.pectoral", p.Pect, sp);
-            Around(v, rng, "fins.pelvic", p.Pelvic, sp);
-            SetChoice(v, "fins.dorsalShape", PickWeighted(rng, p.DorsalShape));
-            Around(v, rng, "fins.dorsal", p.Dorsal, sp);
-            Around(v, rng, "fins.anal", p.Anal, sp);
-            Around(v, rng, "tail.length", p.TailLen, sp);
-            SetChoice(v, "tail.shape", PickWeighted(rng, p.Tail));
-            Around(v, rng, "tail.size", p.TailSize, sp);
+            // The order of these calls is the random stream: rearranging them changes every creature.
+            Around(v, rng, "size", p.Value("size"), p.Spread("size", 0.13));
+            Around(v, rng, "body.length", p.Value("body.length"), sp);
+            Around(v, rng, "body.depth", p.Value("body.depth"), sp);
+            Around(v, rng, "body.width", p.Value("body.width"), sp);
+            SetChoice(v, "swim.style", p.FixedChoice("swim.style"));
+            Around(v, rng, "head.size", p.Value("head.size"), sp);
+            Around(v, rng, "head.snout", p.Value("head.snout"), sp);
+            Around(v, rng, "head.jaw", p.Value("head.jaw"), sp);
+            SetChoice(v, "head.teeth", PickWeighted(rng, p.Choice("head.teeth")));
+            Around(v, rng, "head.eyeSize", p.Value("head.eyeSize"), sp);
+            SetChoice(v, "head.eyeStyle", PickWeighted(rng, p.Choice("head.eyeStyle")));
+            SetChoice(v, "head.extra", PickWeighted(rng, p.Choice("head.extra")));
+            Around(v, rng, "fins.pectoral", p.Value("fins.pectoral"), sp);
+            Around(v, rng, "fins.pelvic", p.Value("fins.pelvic"), sp);
+            SetChoice(v, "fins.dorsalShape", PickWeighted(rng, p.Choice("fins.dorsalShape")));
+            Around(v, rng, "fins.dorsal", p.Value("fins.dorsal"), sp);
+            Around(v, rng, "fins.anal", p.Value("fins.anal"), sp);
+            Around(v, rng, "tail.length", p.Value("tail.length"), sp);
+            SetChoice(v, "tail.shape", PickWeighted(rng, p.Choice("tail.shape")));
+            Around(v, rng, "tail.size", p.Value("tail.size"), sp);
         }
 
-        public override FamilyStyleHints StyleHints(string arch)
-        {
-            var h = new FamilyStyleHints
-            {
-                Materials = new Dictionary<string, double> { ["scales"] = 5, ["hide"] = 1 },
-                Patterns = new Dictionary<string, double> { ["bands"] = 1.5, ["stripes"] = 1, ["spots"] = 1.2, ["none"] = 1, ["dorsal"] = 0.6, ["blotches"] = 0.6 },
-                Accents = new Dictionary<string, double> { ["bone"] = 2, ["vivid"] = 1.2, ["gold"] = 0.6, ["dark"] = 1 },
-                // reef fish: vivid colours, clownfish orange, tang blue, yellow, wrasse green, violet, pink
-                Coats = new[] { Coats.Vivid(2), Coats.Blue(1.2), Coats.Yellow(1), Coats.Teal(1), Coats.Ginger(1), Coats.Crimson(0.8), Coats.Violet(0.8), Coats.Pink(0.5), Coats.Green(0.5), Coats.Silver(0.5) },
-                CountershadeMin = 0.4, CountershadeMax = 0.85,
-                GlowChance = 0.12,
-                SocksChance = 0.0, MaskChance = 0.08, PiebaldChance = 0.03,
-            };
-            switch (arch)
-            {
-                case "shark":
-                    h.Materials = new Dictionary<string, double> { ["hide"] = 5 };
-                    h.Coats = new[] { Coats.Grey(2), Coats.Slate(1.6), Coats.Silver(1.2), Coats.Blue(0.4), Coats.Sand(0.4), Coats.Brown(0.3) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 4, ["spots"] = 0.6, ["bands"] = 0.5 };
-                    h.Accents = new Dictionary<string, double> { ["bone"] = 3, ["dark"] = 1 };
-                    h.CountershadeMin = 0.65; h.CountershadeMax = 0.9;
-                    h.MaskChance = 0.0;
-                    h.EnergyMax = 0.6;
-                    break;
-                case "ray":
-                    h.Materials = new Dictionary<string, double> { ["hide"] = 5 };
-                    h.Coats = new[] { Coats.Sand(1.2), Coats.Grey(1.2), Coats.Brown(1), Coats.Slate(0.8), Coats.Black(0.6), Coats.Blue(0.4) };
-                    h.Patterns = new Dictionary<string, double> { ["spots"] = 2, ["none"] = 2, ["mottled"] = 1 };
-                    h.Accents = new Dictionary<string, double> { ["bone"] = 3, ["dark"] = 1 };
-                    h.MaskChance = 0.0;
-                    break;
-                case "puffer":
-                    h.Coats = new[] { Coats.Yellow(1.2), Coats.Sand(1.2), Coats.Golden(0.8), Coats.Brown(0.6), Coats.Teal(0.6), Coats.Grey(0.5), Coats.Vivid(0.6) };
-                    h.Patterns = new Dictionary<string, double> { ["spots"] = 3, ["none"] = 1 };
-                    break;
-                case "angler":
-                    h.Materials = new Dictionary<string, double> { ["hide"] = 3, ["slime"] = 2 };
-                    h.Coats = new[] { Coats.Brown(1.2), Coats.Chocolate(1), Coats.Black(1), Coats.Violet(0.6), Coats.Slate(0.6), Coats.Rust(0.5) };
-                    h.GlowChance = 1.0;
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 2, ["mottled"] = 2, ["spots"] = 1 };
-                    h.Accents = new Dictionary<string, double> { ["bone"] = 3, ["dark"] = 1 };
-                    break;
-                case "eel":
-                    h.Materials = new Dictionary<string, double> { ["slime"] = 3, ["hide"] = 2 };
-                    h.Coats = new[] { Coats.Olive(1.4), Coats.Brown(1), Coats.Green(1), Coats.Grey(0.8), Coats.Black(0.6), Coats.Teal(0.5), Coats.Yellow(0.4) };
-                    h.Patterns = new Dictionary<string, double> { ["mottled"] = 2, ["spots"] = 1, ["none"] = 1.5, ["bands"] = 1 };
-                    break;
-            }
-            return h;
-        }
+        public override FamilyStyleHints StyleHints(string arch) => Pack.StyleHints(arch);
 
         public override void AdjustSample(double[] values, Rng rng, string arch)
         {

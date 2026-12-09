@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Core.Content;
 using PixelCreatures.Core.Genetics;
 using PixelCreatures.Core.Shapes;
 
@@ -12,9 +13,12 @@ namespace PixelCreatures.Core.Families
 {
     public sealed class ReptileFamily : CreatureFamilyBase
     {
-        public override string Id => "reptile";
-        public override string DisplayName => "Reptiles & Dragons";
-        public override string Description => "Lizards, crocodiles, turtles, salamanders, wyrms and winged dragons: low bodies on splayed or partly upright legs, long tails and scales. Membrane-winged dragons can fly.";
+        public const string FamilyId = "reptile";
+        public const string FamilyDisplayName = "Reptiles & Dragons";
+        public const string FamilyDescription = "Lizards, crocodiles, turtles, salamanders, wyrms and winged dragons: low bodies on splayed or partly upright legs, long tails and scales. Membrane-winged dragons can fly.";
+        public override string Id => FamilyId;
+        public override string DisplayName => FamilyDisplayName;
+        public override string Description => FamilyDescription;
         public override int Order => 30;
 
         private static readonly ArchetypeInfo[] ArchetypeList =
@@ -91,163 +95,56 @@ namespace PixelCreatures.Core.Families
             return b.Build();
         }
 
-        private sealed class Prior
-        {
-            public double Size, Mass, TorsoLen, Width, Chest, NeckLen, NeckTh, Carriage, HeadSize, Snout, SnoutW, Jaw, Brow, EyeSize, HornSize;
-            public double LegLen, LegTh, Claws, TailLen, TailTh, Curl, BackSize, Span;
-            public (string, double)[] Stance = { ("sprawling", 1) }, Crest = { ("none", 1) }, Horns = { ("none", 1) }, Teeth = { ("small", 1) };
-            public (string, double)[] Eyes = { ("slit", 1) }, Tips = { ("plain", 1) }, Back = { ("none", 1) }, Wings = { ("none", 1) };
-            public (string, double)[] Shell = { ("dome", 1) };
-        }
+        // ------------------------------------------------------------------ sampling
 
-        private static Prior PriorFor(string arch) => arch switch
-        {
-            "crocodile" => new Prior
-            {
-                Size = 0.72, Mass = 0.6, TorsoLen = 0.75, Width = 0.7, Chest = 0.45, NeckLen = 0.15, NeckTh = 0.85, Carriage = 0.1,
-                HeadSize = 0.55, Snout = 0.95, SnoutW = 0.35, Jaw = 0.55, Brow = 0.5, EyeSize = 0.3, HornSize = 0.3,
-                LegLen = 0.2, LegTh = 0.6, Claws = 0.5, TailLen = 0.85, TailTh = 0.8, Curl = 0.05, BackSize = 0.45, Span = 0.3,
-                Teeth = new[] { ("small", 3.0), ("fangs", 1.0) }, Eyes = new[] { ("slit", 3.0), ("bead", 1.0) },
-                Back = new[] { ("ridge", 3.0), ("plates", 1.5) }, Tips = new[] { ("plain", 4.0), ("fin", 0.8) },
-            },
-            "tortoise" => new Prior
-            {
-                Size = 0.5, Mass = 0.8, TorsoLen = 0.35, Width = 0.85, Chest = 0.5, NeckLen = 0.4, NeckTh = 0.5, Carriage = 0.45,
-                HeadSize = 0.62, Snout = 0.2, SnoutW = 0.5, Jaw = 0.5, Brow = 0.3, EyeSize = 0.4, HornSize = 0.3,
-                LegLen = 0.25, LegTh = 0.75, Claws = 0.3, TailLen = 0.1, TailTh = 0.4, Curl = 0.0, BackSize = 0.75, Span = 0.3,
-                Stance = new[] { ("erect", 3.0), ("sprawling", 1.0) }, Teeth = new[] { ("none", 4.0) }, Eyes = new[] { ("bead", 4.0), ("round", 1.0) },
-                Back = new[] { ("shell", 1.0) }, Horns = new[] { ("none", 5.0), ("nasal", 0.5) },
-                Shell = new[] { ("dome", 2.0), ("flat", 1.5), ("high", 1.2), ("spiked", 1.0) },
-            },
-            "salamander" => new Prior
-            {
-                Size = 0.3, Mass = 0.45, TorsoLen = 0.65, Width = 0.55, Chest = 0.45, NeckLen = 0.1, NeckTh = 0.9, Carriage = 0.15,
-                HeadSize = 0.6, Snout = 0.2, SnoutW = 0.85, Jaw = 0.35, Brow = 0.1, EyeSize = 0.6, HornSize = 0.3,
-                LegLen = 0.25, LegTh = 0.45, Claws = 0.0, TailLen = 0.7, TailTh = 0.6, Curl = 0.1, BackSize = 0.4, Span = 0.3,
-                Teeth = new[] { ("none", 3.0), ("small", 1.0) }, Eyes = new[] { ("bead", 3.0), ("round", 1.0), ("button", 0.0) },
-                Crest = new[] { ("none", 2.0), ("frill", 1.5) }, Tips = new[] { ("fin", 3.0), ("plain", 1.0) },
-                Back = new[] { ("none", 2.0), ("ridge", 1.0), ("sail", 0.6) },
-            },
-            "drake" => new Prior
-            {
-                Size = 0.75, Mass = 0.72, TorsoLen = 0.55, Width = 0.65, Chest = 0.7, NeckLen = 0.45, NeckTh = 0.75, Carriage = 0.5,
-                HeadSize = 0.5, Snout = 0.6, SnoutW = 0.5, Jaw = 0.75, Brow = 0.8, EyeSize = 0.35, HornSize = 0.6,
-                LegLen = 0.55, LegTh = 0.75, Claws = 0.8, TailLen = 0.65, TailTh = 0.7, Curl = 0.15, BackSize = 0.6, Span = 0.4,
-                Stance = new[] { ("erect", 4.0), ("sprawling", 1.0) }, Teeth = new[] { ("fangs", 3.0), ("sabre", 0.6) },
-                Eyes = new[] { ("slit", 2.0), ("glow", 1.2) }, Horns = new[] { ("curved", 2.0), ("backswept", 2.0), ("ram", 0.8), ("short", 1.0) },
-                Crest = new[] { ("none", 2.0), ("spines", 1.5), ("crest", 0.6) }, Back = new[] { ("spikes", 3.0), ("plates", 1.5), ("ridge", 1.0) },
-                Tips = new[] { ("club", 1.5), ("spade", 1.0), ("plain", 1.5) },
-            },
-            "dragon" => new Prior
-            {
-                Size = 0.7, Mass = 0.55, TorsoLen = 0.55, Width = 0.55, Chest = 0.75, NeckLen = 0.72, NeckTh = 0.55, Carriage = 0.78,
-                HeadSize = 0.6, Snout = 0.6, SnoutW = 0.45, Jaw = 0.6, Brow = 0.7, EyeSize = 0.4, HornSize = 0.7,
-                LegLen = 0.55, LegTh = 0.55, Claws = 0.8, TailLen = 0.8, TailTh = 0.5, Curl = 0.25, BackSize = 0.5, Span = 0.78,
-                Stance = new[] { ("erect", 5.0) }, Teeth = new[] { ("fangs", 3.0), ("small", 1.0) },
-                Eyes = new[] { ("slit", 2.0), ("glow", 1.5) }, Horns = new[] { ("backswept", 3.0), ("curved", 2.0), ("ram", 0.6) },
-                Crest = new[] { ("none", 2.0), ("spines", 1.0), ("frill", 0.6) }, Back = new[] { ("spikes", 3.0), ("none", 1.0), ("sail", 0.4) },
-                Tips = new[] { ("spade", 3.0), ("plain", 1.0), ("club", 0.5) }, Wings = new[] { ("wings", 1.0) },
-            },
-            _ => new Prior
-            {
-                Size = 0.4, Mass = 0.4, TorsoLen = 0.55, Width = 0.5, Chest = 0.5, NeckLen = 0.25, NeckTh = 0.6, Carriage = 0.3,
-                HeadSize = 0.5, Snout = 0.45, SnoutW = 0.45, Jaw = 0.45, Brow = 0.4, EyeSize = 0.5, HornSize = 0.4,
-                LegLen = 0.35, LegTh = 0.45, Claws = 0.6, TailLen = 0.8, TailTh = 0.45, Curl = 0.2, BackSize = 0.45, Span = 0.3,
-                Teeth = new[] { ("small", 3.0), ("none", 1.0) }, Eyes = new[] { ("slit", 2.0), ("bead", 1.5), ("round", 1.0) },
-                Crest = new[] { ("none", 3.0), ("frill", 1.0), ("crest", 1.0), ("spines", 0.6) }, Horns = new[] { ("none", 4.0), ("short", 1.0), ("nasal", 0.4) },
-                Back = new[] { ("none", 2.0), ("spikes", 1.5), ("ridge", 1.0), ("sail", 0.5) }, Tips = new[] { ("plain", 4.0), ("rattle", 0.4), ("club", 0.3) },
-            },
-        };
+        /// <summary>The loaded content pack of this family.</summary>
+        private static FamilyContent Pack => CreatureContent.Require(FamilyId);
 
         public override void SampleAnatomy(double[] v, Rng rng, string arch)
         {
-            var p = PriorFor(arch);
+            var p = Pack.Archetype(arch);
             SetChoice(v, "form", arch);
             const double sp = 0.11;
-            Around(v, rng, "size", p.Size, 0.13);
-            Around(v, rng, "mass", p.Mass, sp);
-            Around(v, rng, "torso.length", p.TorsoLen, sp);
-            Around(v, rng, "torso.width", p.Width, sp);
-            Around(v, rng, "torso.chest", p.Chest, sp);
-            Around(v, rng, "neck.length", p.NeckLen, sp);
-            Around(v, rng, "neck.thickness", p.NeckTh, sp);
-            Around(v, rng, "neck.carriage", p.Carriage, sp);
-            Around(v, rng, "head.size", p.HeadSize, sp);
-            Around(v, rng, "head.snout", p.Snout, sp);
-            Around(v, rng, "head.snoutWidth", p.SnoutW, sp);
-            Around(v, rng, "head.jaw", p.Jaw, sp);
-            Around(v, rng, "head.brow", p.Brow, sp);
-            SetChoice(v, "head.teeth", PickWeighted(rng, p.Teeth));
-            Around(v, rng, "head.eyeSize", p.EyeSize, sp);
-            SetChoice(v, "head.eyeStyle", PickWeighted(rng, p.Eyes));
-            SetChoice(v, "head.crest", PickWeighted(rng, p.Crest));
-            SetChoice(v, "head.horns", PickWeighted(rng, p.Horns));
-            Around(v, rng, "head.hornSize", p.HornSize, sp);
-            Around(v, rng, "legs.length", p.LegLen, sp);
-            Around(v, rng, "legs.thickness", p.LegTh, sp);
-            SetChoice(v, "legs.stance", PickWeighted(rng, p.Stance));
-            Around(v, rng, "legs.claws", p.Claws, sp);
-            Around(v, rng, "tail.length", p.TailLen, sp);
-            Around(v, rng, "tail.thickness", p.TailTh, sp);
-            Around(v, rng, "tail.curl", p.Curl, sp);
-            SetChoice(v, "tail.tip", PickWeighted(rng, p.Tips));
-            SetChoice(v, "back.feature", PickWeighted(rng, p.Back));
-            Around(v, rng, "back.size", p.BackSize, sp);
-            SetChoice(v, "wings.kind", PickWeighted(rng, p.Wings));
-            Around(v, rng, "wings.span", p.Span, sp);
-            SetChoice(v, "shell.shape", PickWeighted(rng, p.Shell));
+            // The order of these calls is the random stream: rearranging them changes every creature.
+            Around(v, rng, "size", p.Value("size"), p.Spread("size", 0.13));
+            Around(v, rng, "mass", p.Value("mass"), sp);
+            Around(v, rng, "torso.length", p.Value("torso.length"), sp);
+            Around(v, rng, "torso.width", p.Value("torso.width"), sp);
+            Around(v, rng, "torso.chest", p.Value("torso.chest"), sp);
+            Around(v, rng, "neck.length", p.Value("neck.length"), sp);
+            Around(v, rng, "neck.thickness", p.Value("neck.thickness"), sp);
+            Around(v, rng, "neck.carriage", p.Value("neck.carriage"), sp);
+            Around(v, rng, "head.size", p.Value("head.size"), sp);
+            Around(v, rng, "head.snout", p.Value("head.snout"), sp);
+            Around(v, rng, "head.snoutWidth", p.Value("head.snoutWidth"), sp);
+            Around(v, rng, "head.jaw", p.Value("head.jaw"), sp);
+            Around(v, rng, "head.brow", p.Value("head.brow"), sp);
+            SetChoice(v, "head.teeth", PickWeighted(rng, p.Choice("head.teeth")));
+            Around(v, rng, "head.eyeSize", p.Value("head.eyeSize"), sp);
+            SetChoice(v, "head.eyeStyle", PickWeighted(rng, p.Choice("head.eyeStyle")));
+            SetChoice(v, "head.crest", PickWeighted(rng, p.Choice("head.crest")));
+            SetChoice(v, "head.horns", PickWeighted(rng, p.Choice("head.horns")));
+            Around(v, rng, "head.hornSize", p.Value("head.hornSize"), sp);
+            Around(v, rng, "legs.length", p.Value("legs.length"), sp);
+            Around(v, rng, "legs.thickness", p.Value("legs.thickness"), sp);
+            SetChoice(v, "legs.stance", PickWeighted(rng, p.Choice("legs.stance")));
+            Around(v, rng, "legs.claws", p.Value("legs.claws"), sp);
+            Around(v, rng, "tail.length", p.Value("tail.length"), sp);
+            Around(v, rng, "tail.thickness", p.Value("tail.thickness"), sp);
+            Around(v, rng, "tail.curl", p.Value("tail.curl"), sp);
+            SetChoice(v, "tail.tip", PickWeighted(rng, p.Choice("tail.tip")));
+            SetChoice(v, "back.feature", PickWeighted(rng, p.Choice("back.feature")));
+            Around(v, rng, "back.size", p.Value("back.size"), sp);
+            SetChoice(v, "wings.kind", PickWeighted(rng, p.Choice("wings.kind")));
+            Around(v, rng, "wings.span", p.Value("wings.span"), sp);
+            SetChoice(v, "shell.shape", PickWeighted(rng, p.Choice("shell.shape")));
         }
 
-        public override FamilyStyleHints StyleHints(string arch)
-        {
-            var h = new FamilyStyleHints
-            {
-                Materials = new Dictionary<string, double> { ["scales"] = 5, ["hide"] = 1 },
-                Patterns = new Dictionary<string, double> { ["none"] = 1.5, ["bands"] = 1, ["dorsal"] = 1, ["spots"] = 1, ["mottled"] = 1, ["stripes"] = 0.6 },
-                Accents = new Dictionary<string, double> { ["bone"] = 2, ["dark"] = 2 },
-                // lizards: green, olive, desert sand, brown, teal, blue-tailed, rust, yellow, grey
-                Coats = new[] { Coats.Green(2), Coats.Olive(1.5), Coats.Sand(1.2), Coats.Brown(1), Coats.Teal(0.6), Coats.Rust(0.5), Coats.Grey(0.4), Coats.Blue(0.4), Coats.Yellow(0.3) },
-                CountershadeMin = 0.35, CountershadeMax = 0.85,
-                Schemes = new Dictionary<string, double> { ["natural"] = 3, ["analogous"] = 2, ["complementary"] = 1, ["split"] = 0.6, ["monochrome"] = 1 },
-                SocksChance = 0.04, MaskChance = 0.03, PiebaldChance = 0.02,
-            };
-            switch (arch)
-            {
-                case "crocodile":
-                    h.Coats = new[] { Coats.Olive(2.2), Coats.Brown(1), Coats.Grey(1), Coats.Green(0.6), Coats.Slate(0.5), Coats.Sand(0.4), Coats.Albino(0.1) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 1, ["bands"] = 2, ["mottled"] = 1 };
-                    h.WeightMin = 0.5; h.EnergyMax = 0.5;
-                    break;
-                case "tortoise":
-                    h.Coats = new[] { Coats.Brown(1.8), Coats.Olive(1.5), Coats.Sand(1.2), Coats.Chocolate(1), Coats.Grey(0.6), Coats.Green(0.5) };
-                    h.Materials = new Dictionary<string, double> { ["scales"] = 3, ["hide"] = 2 };
-                    h.WeightMin = 0.6; h.EnergyMax = 0.4;
-                    break;
-                case "salamander":
-                    // fire salamander black, red and orange efts, blue, axolotl pink, green newts, albino
-                    h.Materials = new Dictionary<string, double> { ["hide"] = 4, ["slime"] = 1.5 };
-                    h.Coats = new[] { Coats.Crimson(1.2), Coats.Black(1.0), Coats.Yellow(0.8), Coats.Rust(1.0), Coats.Blue(0.6), Coats.Pink(0.7), Coats.Green(0.6), Coats.Albino(0.3) };
-                    h.Patterns = new Dictionary<string, double> { ["spots"] = 3, ["none"] = 1, ["stripes"] = 1 };
-                    h.EnergyMin = 0.35;
-                    break;
-                case "drake":
-                    h.Coats = new[] { Coats.Crimson(1), Coats.Rust(1), Coats.Green(1), Coats.Blue(0.8), Coats.Violet(0.6), Coats.Black(0.6), Coats.Sand(0.5), Coats.Vivid(1), Coats.Muted(0.5) };
-                    h.Accents = new Dictionary<string, double> { ["bone"] = 2, ["dark"] = 2, ["gold"] = 1 };
-                    h.GlowChance = 0.25;
-                    h.WeightMin = 0.55;
-                    break;
-                case "dragon":
-                    h.Coats = new[] { Coats.Crimson(1.2), Coats.Green(1), Coats.Blue(1), Coats.Black(0.8), Coats.Violet(0.8), Coats.Golden(0.6), Coats.Silver(0.5), Coats.Teal(0.6), Coats.Vivid(1) };
-                    h.Accents = new Dictionary<string, double> { ["bone"] = 2, ["dark"] = 1.5, ["gold"] = 1.2, ["vivid"] = 0.6 };
-                    h.Schemes = new Dictionary<string, double> { ["natural"] = 2, ["analogous"] = 2, ["complementary"] = 1.4, ["split"] = 1, ["monochrome"] = 1 };
-                    h.GlowChance = 0.3;
-                    break;
-            }
-            return h;
-        }
+        public override FamilyStyleHints StyleHints(string arch) => Pack.StyleHints(arch);
 
         public override void AdjustSample(double[] values, Rng rng, string arch)
         {
+            // glowing eyes only make sense with a glow gene
             if (Schema.Get("head.eyeStyle").Options[(int)values[Schema.IndexOf("head.eyeStyle")]].Id == "glow")
                 Set(values, "color.glow", Math.Max(values[Schema.IndexOf("color.glow")], 0.6));
         }

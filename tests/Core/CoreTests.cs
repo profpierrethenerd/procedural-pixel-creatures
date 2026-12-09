@@ -582,7 +582,11 @@ namespace PixelCreatures.Tests
             {
                 for (int i = 0; i < ca.Count; i++)
                 {
-                    if (ca[i].Coat != cb[i].Coat) return $"coat {i} changed: {ca[i].Coat} -> {cb[i].Coat}";
+                    if (ca[i].Id != cb[i].Id) return $"coat {i} changed: {ca[i].Id} -> {cb[i].Id}";
+                    if (ca[i].Hue != cb[i].Hue || ca[i].HueSpread != cb[i].HueSpread ||
+                        ca[i].SatMin != cb[i].SatMin || ca[i].SatMax != cb[i].SatMax ||
+                        ca[i].ValueMin != cb[i].ValueMin || ca[i].ValueMax != cb[i].ValueMax)
+                        return $"coat {i} ('{ca[i].Id}') ranges changed through a write and read";
                     if (ca[i].Weight != cb[i].Weight) return $"coat weight {i} changed: {ca[i].Weight} -> {cb[i].Weight}";
                 }
             }

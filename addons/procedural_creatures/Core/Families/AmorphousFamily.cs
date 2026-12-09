@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Core.Content;
 using PixelCreatures.Core.Genetics;
 using PixelCreatures.Core.Shapes;
 
@@ -12,9 +13,12 @@ namespace PixelCreatures.Core.Families
 {
     public sealed class AmorphousFamily : CreatureFamilyBase
     {
-        public override string Id => "amorphous";
-        public override string DisplayName => "Slimes & Tentacled Creatures";
-        public override string Description => "Slimes, oozes, octopuses, jellyfish, floating eyes and wisps: soft bodies that hop with squash and stretch or float with trailing, spring-simulated tentacles.";
+        public const string FamilyId = "amorphous";
+        public const string FamilyDisplayName = "Slimes & Tentacled Creatures";
+        public const string FamilyDescription = "Slimes, oozes, octopuses, jellyfish, floating eyes and wisps: soft bodies that hop with squash and stretch or float with trailing, spring-simulated tentacles.";
+        public override string Id => FamilyId;
+        public override string DisplayName => FamilyDisplayName;
+        public override string Description => FamilyDescription;
         public override int Order => 80;
 
         private static readonly ArchetypeInfo[] ArchetypeList =
@@ -69,122 +73,37 @@ namespace PixelCreatures.Core.Families
             return b.Build();
         }
 
-        private sealed class Prior
-        {
-            public double Size, Height, Width, Lumps, Hover, EyeCount, EyeSize, Spacing, TentCount, TentLen, TentTh, CrownSize;
-            public string Move = "hop";
-            public (string, double)[] Eyes = { ("button", 1) }, Mouth = { ("small", 1) }, Teeth = { ("none", 1) }, Crown = { ("none", 1) };
-        }
+        // ------------------------------------------------------------------ sampling
 
-        private static Prior PriorFor(string arch) => arch switch
-        {
-            "ooze" => new Prior
-            {
-                Size = 0.55, Height = 0.3, Width = 0.8, Lumps = 0.6, Hover = 0.0, EyeCount = 0.75, EyeSize = 0.35, Spacing = 0.7, TentCount = 0.0, TentLen = 0.3, TentTh = 0.5, CrownSize = 0.5,
-                Eyes = new[] { ("bead", 2.0), ("glow", 1.5), ("round", 1.0) }, Mouth = new[] { ("wide", 2.0), ("maw", 1.0), ("none", 1.0) },
-                Teeth = new[] { ("none", 2.0), ("small", 1.0) }, Crown = new[] { ("drip", 2.0), ("none", 2.0), ("stalks", 0.6) },
-            },
-            "octopus" => new Prior
-            {
-                Size = 0.5, Height = 0.75, Width = 0.5, Lumps = 0.1, Hover = 0.35, EyeCount = 0.3, EyeSize = 0.55, Spacing = 0.8, TentCount = 0.85, TentLen = 0.65, TentTh = 0.6, CrownSize = 0.5,
-                Move = "float", Eyes = new[] { ("slit", 2.0), ("round", 2.0), ("button", 1.0) }, Mouth = new[] { ("none", 3.0), ("small", 1.0) },
-            },
-            "jelly" => new Prior
-            {
-                Size = 0.45, Height = 0.4, Width = 0.65, Lumps = 0.0, Hover = 0.85, EyeCount = 0.3, EyeSize = 0.35, Spacing = 0.5, TentCount = 0.65, TentLen = 0.8, TentTh = 0.2, CrownSize = 0.5,
-                Move = "pulse", Eyes = new[] { ("button", 2.0), ("glow", 1.0), ("bead", 1.0) }, Mouth = new[] { ("none", 3.0), ("small", 1.0) },
-            },
-            "beholder" => new Prior
-            {
-                Size = 0.55, Height = 0.6, Width = 0.6, Lumps = 0.15, Hover = 0.6, EyeCount = 0.0, EyeSize = 0.95, Spacing = 0.5, TentCount = 0.0, TentLen = 0.5, TentTh = 0.5, CrownSize = 0.6,
-                Move = "float", Eyes = new[] { ("round", 2.0), ("slit", 2.0), ("glow", 1.0) }, Mouth = new[] { ("maw", 3.0), ("wide", 1.0) },
-                Teeth = new[] { ("fangs", 3.0), ("small", 1.0) }, Crown = new[] { ("stalks", 4.0) },
-            },
-            "wisp" => new Prior
-            {
-                Size = 0.25, Height = 0.55, Width = 0.45, Lumps = 0.0, Hover = 0.8, EyeCount = 0.3, EyeSize = 0.6, Spacing = 0.5, TentCount = 0.35, TentLen = 0.75, TentTh = 0.3, CrownSize = 0.4,
-                Move = "float", Eyes = new[] { ("glow", 2.0), ("button", 2.0) }, Mouth = new[] { ("none", 3.0), ("small", 1.0) }, Crown = new[] { ("none", 2.0), ("crystal", 1.0) },
-            },
-            _ => new Prior
-            {
-                Size = 0.4, Height = 0.55, Width = 0.55, Lumps = 0.1, Hover = 0.0, EyeCount = 0.3, EyeSize = 0.6, Spacing = 0.45, TentCount = 0.0, TentLen = 0.3, TentTh = 0.5, CrownSize = 0.4,
-                Eyes = new[] { ("button", 3.0), ("round", 1.0), ("bead", 1.0) }, Mouth = new[] { ("small", 3.0), ("wide", 1.0), ("none", 1.0) },
-                Crown = new[] { ("none", 4.0), ("crystal", 0.8), ("spikes", 0.5), ("drip", 0.8) },
-            },
-        };
+        /// <summary>The loaded content pack of this family.</summary>
+        private static FamilyContent Pack => CreatureContent.Require(FamilyId);
 
         public override void SampleAnatomy(double[] v, Rng rng, string arch)
         {
-            var p = PriorFor(arch);
+            var p = Pack.Archetype(arch);
             SetChoice(v, "form", arch);
             const double sp = 0.11;
-            Around(v, rng, "size", p.Size, 0.13);
-            Around(v, rng, "body.height", p.Height, sp);
-            Around(v, rng, "body.width", p.Width, sp);
-            Around(v, rng, "body.lumps", p.Lumps, sp);
-            SetChoice(v, "move", p.Move);
-            Around(v, rng, "hover", p.Hover, sp);
-            Around(v, rng, "eyes.count", p.EyeCount, sp);
-            Around(v, rng, "eyes.size", p.EyeSize, sp);
-            SetChoice(v, "eyes.style", PickWeighted(rng, p.Eyes));
-            Around(v, rng, "eyes.spacing", p.Spacing, sp);
-            SetChoice(v, "mouth", PickWeighted(rng, p.Mouth));
-            SetChoice(v, "mouth.teeth", PickWeighted(rng, p.Teeth));
-            Around(v, rng, "tentacles.count", p.TentCount, sp);
-            Around(v, rng, "tentacles.length", p.TentLen, sp);
-            Around(v, rng, "tentacles.thickness", p.TentTh, sp);
-            SetChoice(v, "crown", PickWeighted(rng, p.Crown));
-            Around(v, rng, "crown.size", p.CrownSize, sp);
+            // The order of these calls is the random stream: rearranging them changes every creature.
+            Around(v, rng, "size", p.Value("size"), p.Spread("size", 0.13));
+            Around(v, rng, "body.height", p.Value("body.height"), sp);
+            Around(v, rng, "body.width", p.Value("body.width"), sp);
+            Around(v, rng, "body.lumps", p.Value("body.lumps"), sp);
+            SetChoice(v, "move", p.FixedChoice("move"));
+            Around(v, rng, "hover", p.Value("hover"), sp);
+            Around(v, rng, "eyes.count", p.Value("eyes.count"), sp);
+            Around(v, rng, "eyes.size", p.Value("eyes.size"), sp);
+            SetChoice(v, "eyes.style", PickWeighted(rng, p.Choice("eyes.style")));
+            Around(v, rng, "eyes.spacing", p.Value("eyes.spacing"), sp);
+            SetChoice(v, "mouth", PickWeighted(rng, p.Choice("mouth")));
+            SetChoice(v, "mouth.teeth", PickWeighted(rng, p.Choice("mouth.teeth")));
+            Around(v, rng, "tentacles.count", p.Value("tentacles.count"), sp);
+            Around(v, rng, "tentacles.length", p.Value("tentacles.length"), sp);
+            Around(v, rng, "tentacles.thickness", p.Value("tentacles.thickness"), sp);
+            SetChoice(v, "crown", PickWeighted(rng, p.Choice("crown")));
+            Around(v, rng, "crown.size", p.Value("crown.size"), sp);
         }
 
-        public override FamilyStyleHints StyleHints(string arch)
-        {
-            // jellies, slimes and spirits must read bright and wet: own, lighter coats
-            CoatPrior Bright(string id, double w, double hue, double spread) => new CoatPrior(id, w, hue, spread, 0.5, 0.92, 0.5, 0.85);
-            var h = new FamilyStyleHints
-            {
-                Materials = new Dictionary<string, double> { ["slime"] = 5, ["hide"] = 0.6 },
-                Patterns = new Dictionary<string, double> { ["none"] = 4, ["spots"] = 1, ["mottled"] = 0.6 },
-                Accents = new Dictionary<string, double> { ["vivid"] = 2, ["bone"] = 1, ["gold"] = 0.6 },
-                Coats = new[] { Bright("green", 1.4, 145, 20), Bright("teal", 1.2, 195, 15), Bright("blue", 1.0, 250, 15), Bright("violet", 0.8, 305, 15),
-                                Bright("pink", 0.8, 355, 12), Bright("crimson", 0.6, 25, 10), Bright("yellow", 0.6, 100, 8), Coats.Vivid(1) },
-                CountershadeMin = 0.3, CountershadeMax = 0.6,
-                GlowChance = 0.3,
-                EnergyMin = 0.3,
-                SocksChance = 0.0, MaskChance = 0.0, PiebaldChance = 0.04,
-            };
-            switch (arch)
-            {
-                case "octopus":
-                    h.Materials = new Dictionary<string, double> { ["hide"] = 3, ["slime"] = 2 };
-                    h.Coats = new[] { Coats.Rust(1.4), Coats.Crimson(1), Coats.Pink(0.8), Coats.Violet(0.8), Coats.Brown(0.6), Coats.Teal(0.4), Coats.Sand(0.4) };
-                    h.Patterns = new Dictionary<string, double> { ["spots"] = 2, ["mottled"] = 1.5, ["none"] = 1, ["bands"] = 0.6 };
-                    h.GlowChance = 0.1;
-                    break;
-                case "jelly":
-                    h.Coats = new[] { Bright("violet", 1.2, 305, 18), Bright("blue", 1.2, 235, 18), Bright("pink", 1.0, 345, 12), Bright("teal", 1.0, 185, 15), Coats.Albino(0.5), Bright("yellow", 0.3, 95, 8) };
-                    h.GlowChance = 0.6;
-                    break;
-                case "beholder":
-                    h.Materials = new Dictionary<string, double> { ["hide"] = 4, ["slime"] = 1 };
-                    h.Coats = new[] { Coats.Violet(1), Coats.Green(1), Coats.Rust(0.8), Coats.Brown(0.6), Coats.Blue(0.6), Coats.Crimson(0.6), Coats.Muted(0.8) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 2, ["spots"] = 1.5, ["mottled"] = 1 };
-                    break;
-                case "wisp":
-                    h.Coats = new[] { Bright("blue", 1, 225, 20), Bright("teal", 1, 190, 15), Bright("green", 0.8, 145, 15), Bright("yellow", 0.8, 90, 10), Bright("violet", 0.8, 300, 15), Coats.Albino(0.6) };
-                    h.GlowChance = 1.0;
-                    h.EnergyMin = 0.6;
-                    break;
-                case "ooze":
-                    // toxic green, sulphur, violet and blood goo; bright enough to read as wet jelly
-                    // (dark yellows turned into brown "potatoes" in the uncurated review)
-                    h.Coats = new[] { Bright("green", 2, 140, 15), Bright("sulphur", 0.6, 102, 6), Bright("violet", 1, 300, 15), Bright("blood", 0.5, 25, 8), Bright("teal", 0.6, 185, 10) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 2, ["mottled"] = 2, ["spots"] = 1 };
-                    h.WeightMin = 0.5; h.EnergyMax = 0.55;
-                    break;
-            }
-            return h;
-        }
+        public override FamilyStyleHints StyleHints(string arch) => Pack.StyleHints(arch);
 
         public override void AdjustSample(double[] values, Rng rng, string arch)
         {

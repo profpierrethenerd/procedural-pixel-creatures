@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Core.Content;
 using PixelCreatures.Core.Genetics;
 using PixelCreatures.Core.Shapes;
 
@@ -12,9 +13,12 @@ namespace PixelCreatures.Core.Families
 {
     public sealed class ArthropodFamily : CreatureFamilyBase
     {
-        public override string Id => "arthropod";
-        public override string DisplayName => "Arthropods";
-        public override string Description => "Spiders, beetles, ants, scorpions, crabs and mantises: segmented chitin bodies, four to eight jointed legs, pincers or grasping arms, stinger tails and antennae.";
+        public const string FamilyId = "arthropod";
+        public const string FamilyDisplayName = "Arthropods";
+        public const string FamilyDescription = "Spiders, beetles, ants, scorpions, crabs and mantises: segmented chitin bodies, four to eight jointed legs, pincers or grasping arms, stinger tails and antennae.";
+        public override string Id => FamilyId;
+        public override string DisplayName => FamilyDisplayName;
+        public override string Description => FamilyDescription;
         public override int Order => 40;
 
         private static readonly ArchetypeInfo[] ArchetypeList =
@@ -86,148 +90,48 @@ namespace PixelCreatures.Core.Families
             return b.Build();
         }
 
-        private sealed class Prior
-        {
-            public double Size, ThSize, ThLen, AbSize, AbLift, Waist, HeadSize, EyeSize, MouthSize, AntLen, HornSize;
-            public double LegLen, LegTh, Spread, Height, ArmSize, ArmLen, TailLen, ShellSize;
-            public string Legs = "8";
-            public (string, double)[] Ab = { ("round", 1) }, Eyes = { ("cluster", 1) }, Mouth = { ("fangs", 1) }, Ant = { ("none", 1) };
-            public (string, double)[] Horn = { ("none", 1) }, Arms = { ("none", 1) }, Tail = { ("none", 1) }, Shell = { ("none", 1) };
-        }
+        // ------------------------------------------------------------------ sampling
 
-        private static Prior PriorFor(string arch) => arch switch
-        {
-            "beetle" => new Prior
-            {
-                Size = 0.5, ThSize = 0.55, ThLen = 0.2, AbSize = 0.75, AbLift = 0.1, Waist = 0.15, HeadSize = 0.4, EyeSize = 0.35, MouthSize = 0.5, AntLen = 0.4, HornSize = 0.6,
-                // short, stout legs tucked under the shell (long thin legs read as spiders)
-                LegLen = 0.18, LegTh = 0.65, Spread = 0.36, Height = 0.25, ArmSize = 0.5, ArmLen = 0.5, TailLen = 0.4, ShellSize = 0.7, Legs = "6",
-                Ab = new[] { ("oval", 3.0), ("round", 1.0) }, Eyes = new[] { ("compound", 2.0), ("bead", 2.0) }, Mouth = new[] { ("mandibles", 3.0) },
-                Ant = new[] { ("clubbed", 2.0), ("short", 2.0) }, Horn = new[] { ("rhino", 2.0), ("stag", 1.5), ("none", 1.5) }, Shell = new[] { ("elytra", 4.0) },
-            },
-            "ant" => new Prior
-            {
-                Size = 0.45, ThSize = 0.3, ThLen = 0.3, AbSize = 0.55, AbLift = 0.2, Waist = 0.95, HeadSize = 0.82, EyeSize = 0.4, MouthSize = 0.7, AntLen = 0.65, HornSize = 0.3,
-                LegLen = 0.45, LegTh = 0.15, Spread = 0.4, Height = 0.65, ArmSize = 0.5, ArmLen = 0.5, TailLen = 0.4, ShellSize = 0.4, Legs = "6",
-                Ab = new[] { ("oval", 3.0), ("round", 1.0) }, Eyes = new[] { ("compound", 3.0) }, Mouth = new[] { ("mandibles", 4.0) },
-                Ant = new[] { ("long", 3.0), ("clubbed", 1.0) }, Tail = new[] { ("none", 1.0) },
-            },
-            "scorpion" => new Prior
-            {
-                Size = 0.5, ThSize = 0.5, ThLen = 0.3, AbSize = 0.55, AbLift = 0.0, Waist = 0.1, HeadSize = 0.3, EyeSize = 0.3, MouthSize = 0.4, AntLen = 0.3, HornSize = 0.3,
-                LegLen = 0.45, LegTh = 0.4, Spread = 0.55, Height = 0.3, ArmSize = 0.7, ArmLen = 0.6, TailLen = 0.75, ShellSize = 0.5, Legs = "8",
-                Ab = new[] { ("long", 3.0), ("flat", 1.0) }, Eyes = new[] { ("bead", 3.0), ("cluster", 1.0) }, Mouth = new[] { ("fangs", 2.0), ("none", 1.0) },
-                Arms = new[] { ("pincers", 1.0) }, Tail = new[] { ("stinger", 1.0) }, Shell = new[] { ("carapace", 2.0), ("none", 1.0), ("spiky", 0.5) },
-            },
-            "crab" => new Prior
-            {
-                Size = 0.45, ThSize = 0.8, ThLen = 0.1, AbSize = 0.2, AbLift = 0.0, Waist = 0.0, HeadSize = 0.25, EyeSize = 0.45, MouthSize = 0.4, AntLen = 0.3, HornSize = 0.3,
-                LegLen = 0.45, LegTh = 0.5, Spread = 0.7, Height = 0.4, ArmSize = 0.75, ArmLen = 0.45, TailLen = 0.3, ShellSize = 0.8, Legs = "8",
-                Ab = new[] { ("flat", 3.0) }, Eyes = new[] { ("stalks", 4.0) }, Mouth = new[] { ("none", 2.0), ("mandibles", 1.0) },
-                Ant = new[] { ("short", 2.0), ("none", 1.0) }, Arms = new[] { ("pincers", 1.0) }, Shell = new[] { ("carapace", 3.0), ("spiky", 1.0) },
-            },
-            "mantis" => new Prior
-            {
-                Size = 0.45, ThSize = 0.3, ThLen = 0.85, AbSize = 0.55, AbLift = 0.45, Waist = 0.3, HeadSize = 0.45, EyeSize = 0.75, MouthSize = 0.35, AntLen = 0.6, HornSize = 0.3,
-                LegLen = 0.6, LegTh = 0.25, Spread = 0.4, Height = 0.55, ArmSize = 0.6, ArmLen = 0.7, TailLen = 0.4, ShellSize = 0.4, Legs = "4",
-                Ab = new[] { ("long", 3.0), ("oval", 1.0) }, Eyes = new[] { ("compound", 4.0) }, Mouth = new[] { ("mandibles", 2.0), ("none", 1.0) },
-                Ant = new[] { ("long", 3.0), ("short", 1.0) }, Arms = new[] { ("blades", 1.0) }, Shell = new[] { ("none", 3.0), ("elytra", 1.0) },
-            },
-            _ => new Prior
-            {
-                Size = 0.45, ThSize = 0.5, ThLen = 0.2, AbSize = 0.75, AbLift = 0.3, Waist = 0.45, HeadSize = 0.35, EyeSize = 0.5, MouthSize = 0.5, AntLen = 0.3, HornSize = 0.3,
-                LegLen = 0.7, LegTh = 0.35, Spread = 0.6, Height = 0.45, ArmSize = 0.4, ArmLen = 0.3, TailLen = 0.3, ShellSize = 0.4, Legs = "8",
-                Ab = new[] { ("round", 3.0), ("oval", 1.5) }, Eyes = new[] { ("cluster", 5.0) }, Mouth = new[] { ("fangs", 4.0) },
-            },
-        };
+        /// <summary>The loaded content pack of this family.</summary>
+        private static FamilyContent Pack => CreatureContent.Require(FamilyId);
 
         public override void SampleAnatomy(double[] v, Rng rng, string arch)
         {
-            var p = PriorFor(arch);
+            var p = Pack.Archetype(arch);
             SetChoice(v, "form", arch);
             const double sp = 0.11;
-            Around(v, rng, "size", p.Size, 0.13);
-            Around(v, rng, "thorax.size", p.ThSize, sp);
-            Around(v, rng, "thorax.length", p.ThLen, sp);
-            Around(v, rng, "abdomen.size", p.AbSize, sp);
-            SetChoice(v, "abdomen.shape", PickWeighted(rng, p.Ab));
-            Around(v, rng, "abdomen.lift", p.AbLift, sp);
-            Around(v, rng, "waist", p.Waist, sp);
-            Around(v, rng, "head.size", p.HeadSize, sp);
-            SetChoice(v, "head.eyes", PickWeighted(rng, p.Eyes));
-            Around(v, rng, "head.eyeSize", p.EyeSize, sp);
-            SetChoice(v, "head.mouth", PickWeighted(rng, p.Mouth));
-            Around(v, rng, "head.mouthSize", p.MouthSize, sp);
-            SetChoice(v, "head.antennae", PickWeighted(rng, p.Ant));
-            Around(v, rng, "head.antennaLength", p.AntLen, sp);
-            SetChoice(v, "head.horn", PickWeighted(rng, p.Horn));
-            Around(v, rng, "head.hornSize", p.HornSize, sp);
-            SetChoice(v, "legs.count", p.Legs);
-            Around(v, rng, "legs.length", p.LegLen, sp);
-            Around(v, rng, "legs.thickness", p.LegTh, sp);
-            Around(v, rng, "legs.spread", p.Spread, sp);
-            Around(v, rng, "legs.height", p.Height, sp);
-            SetChoice(v, "arms.kind", PickWeighted(rng, p.Arms));
-            Around(v, rng, "arms.size", p.ArmSize, sp);
-            Around(v, rng, "arms.length", p.ArmLen, sp);
-            SetChoice(v, "tail.kind", PickWeighted(rng, p.Tail));
-            Around(v, rng, "tail.length", p.TailLen, sp);
-            SetChoice(v, "shell.kind", PickWeighted(rng, p.Shell));
-            Around(v, rng, "shell.size", p.ShellSize, sp);
+            // The order of these calls is the random stream: rearranging them changes every creature.
+            Around(v, rng, "size", p.Value("size"), p.Spread("size", 0.13));
+            Around(v, rng, "thorax.size", p.Value("thorax.size"), sp);
+            Around(v, rng, "thorax.length", p.Value("thorax.length"), sp);
+            Around(v, rng, "abdomen.size", p.Value("abdomen.size"), sp);
+            SetChoice(v, "abdomen.shape", PickWeighted(rng, p.Choice("abdomen.shape")));
+            Around(v, rng, "abdomen.lift", p.Value("abdomen.lift"), sp);
+            Around(v, rng, "waist", p.Value("waist"), sp);
+            Around(v, rng, "head.size", p.Value("head.size"), sp);
+            SetChoice(v, "head.eyes", PickWeighted(rng, p.Choice("head.eyes")));
+            Around(v, rng, "head.eyeSize", p.Value("head.eyeSize"), sp);
+            SetChoice(v, "head.mouth", PickWeighted(rng, p.Choice("head.mouth")));
+            Around(v, rng, "head.mouthSize", p.Value("head.mouthSize"), sp);
+            SetChoice(v, "head.antennae", PickWeighted(rng, p.Choice("head.antennae")));
+            Around(v, rng, "head.antennaLength", p.Value("head.antennaLength"), sp);
+            SetChoice(v, "head.horn", PickWeighted(rng, p.Choice("head.horn")));
+            Around(v, rng, "head.hornSize", p.Value("head.hornSize"), sp);
+            SetChoice(v, "legs.count", p.FixedChoice("legs.count"));
+            Around(v, rng, "legs.length", p.Value("legs.length"), sp);
+            Around(v, rng, "legs.thickness", p.Value("legs.thickness"), sp);
+            Around(v, rng, "legs.spread", p.Value("legs.spread"), sp);
+            Around(v, rng, "legs.height", p.Value("legs.height"), sp);
+            SetChoice(v, "arms.kind", PickWeighted(rng, p.Choice("arms.kind")));
+            Around(v, rng, "arms.size", p.Value("arms.size"), sp);
+            Around(v, rng, "arms.length", p.Value("arms.length"), sp);
+            SetChoice(v, "tail.kind", PickWeighted(rng, p.Choice("tail.kind")));
+            Around(v, rng, "tail.length", p.Value("tail.length"), sp);
+            SetChoice(v, "shell.kind", PickWeighted(rng, p.Choice("shell.kind")));
+            Around(v, rng, "shell.size", p.Value("shell.size"), sp);
         }
 
-        public override FamilyStyleHints StyleHints(string arch)
-        {
-            var h = new FamilyStyleHints
-            {
-                Materials = new Dictionary<string, double> { ["chitin"] = 6, ["hide"] = 0.5, ["fur"] = 0.3 },
-                Patterns = new Dictionary<string, double> { ["none"] = 2, ["bands"] = 1.5, ["spots"] = 1, ["dorsal"] = 1, ["stripes"] = 0.6 },
-                Accents = new Dictionary<string, double> { ["dark"] = 3, ["bone"] = 1, ["vivid"] = 0.3 },
-                Coats = new[] { Coats.Black(1.5), Coats.Brown(1.5), Coats.Rust(1), Coats.Chocolate(0.8), Coats.Sand(0.6), Coats.Green(0.5), Coats.Blue(0.4), Coats.Vivid(0.4) },
-                CountershadeMin = 0.1, CountershadeMax = 0.45,
-                Schemes = new Dictionary<string, double> { ["natural"] = 3, ["analogous"] = 2, ["complementary"] = 1, ["monochrome"] = 1.5, ["split"] = 0.5 },
-                SocksChance = 0.12, MaskChance = 0.0, PiebaldChance = 0.0,
-                GlowChance = 0.12,
-            };
-            switch (arch)
-            {
-                case "spider":
-                    // tarantula black and brown, banded legs, orange and blue tarantulas, sand spiders
-                    h.Materials = new Dictionary<string, double> { ["chitin"] = 3, ["fur"] = 2 };
-                    h.Coats = new[] { Coats.Black(2), Coats.Brown(1.5), Coats.Chocolate(1), Coats.Grey(0.8), Coats.Sand(0.6), Coats.Rust(0.5), Coats.Yellow(0.3), Coats.Blue(0.3), Coats.Vivid(0.3) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 1.5, ["spots"] = 1, ["dorsal"] = 1.2, ["bands"] = 1, ["saddle"] = 0.6 };
-                    h.SocksChance = 0.25;
-                    break;
-                case "beetle":
-                    // black, metallic green and blue, ladybird red, stag brown, violet, wasp yellow
-                    h.Coats = new[] { Coats.Black(1.4), Coats.Green(1.2), Coats.Blue(1), Coats.Crimson(1), Coats.Brown(0.8), Coats.Rust(0.8), Coats.Violet(0.6), Coats.Yellow(0.5), Coats.Golden(0.4) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 2, ["spots"] = 1.5, ["stripes"] = 1 };
-                    break;
-                case "ant":
-                    h.Coats = new[] { Coats.Black(2), Coats.Rust(1.6), Coats.Brown(1.2), Coats.Chocolate(0.8), Coats.Yellow(0.3) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 4, ["bands"] = 0.5 };
-                    h.EnergyMin = 0.5;
-                    break;
-                case "scorpion":
-                    h.Coats = new[] { Coats.Sand(1.8), Coats.Black(1.4), Coats.Brown(1), Coats.Chocolate(0.8), Coats.Rust(0.6), Coats.Yellow(0.4), Coats.Blue(0.3) };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 2, ["bands"] = 2, ["dorsal"] = 1 };
-                    break;
-                case "crab":
-                    h.Coats = new[] { Coats.Crimson(1.6), Coats.Rust(1.4), Coats.Blue(1), Coats.Brown(0.8), Coats.Sand(0.6), Coats.Violet(0.4), Coats.Teal(0.4) };
-                    h.Accents = new Dictionary<string, double> { ["dark"] = 3, ["bone"] = 1 };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 3, ["spots"] = 1, ["mottled"] = 1 };
-                    h.SocksChance = 0.2;
-                    break;
-                case "mantis":
-                    h.Coats = new[] { Coats.Green(2.5), Coats.Olive(1), Coats.Sand(0.8), Coats.Pink(0.6), Coats.Brown(0.6) };
-                    h.Materials = new Dictionary<string, double> { ["chitin"] = 3, ["leaf"] = 1 };
-                    h.Patterns = new Dictionary<string, double> { ["none"] = 3, ["stripes"] = 0.6 };
-                    h.CountershadeMin = 0.3; h.CountershadeMax = 0.6;
-                    h.SocksChance = 0.05;
-                    break;
-            }
-            return h;
-        }
+        public override FamilyStyleHints StyleHints(string arch) => Pack.StyleHints(arch);
 
         public override CreatureAnatomy BuildAnatomy(CreatureGenome g, CreatureRegistry registry)
         {

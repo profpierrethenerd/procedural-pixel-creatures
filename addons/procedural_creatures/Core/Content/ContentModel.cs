@@ -65,14 +65,19 @@ namespace PixelCreatures.Core.Content
         private readonly Dictionary<string, double> _values;
         private readonly Dictionary<string, double> _spreads;
         private readonly Dictionary<string, WeightedChoice> _choices;
+        private readonly Dictionary<string, string> _fixedChoices;
+        private readonly Dictionary<string, double> _chances;
 
         public ArchetypeData(string id, Dictionary<string, double> values,
-            Dictionary<string, WeightedChoice> choices, Dictionary<string, double>? spreads = null)
+            Dictionary<string, WeightedChoice> choices, Dictionary<string, double>? spreads = null,
+            Dictionary<string, string>? fixedChoices = null, Dictionary<string, double>? chances = null)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
             _values = values ?? throw new ArgumentNullException(nameof(values));
             _choices = choices ?? throw new ArgumentNullException(nameof(choices));
             _spreads = spreads ?? new Dictionary<string, double>(StringComparer.Ordinal);
+            _fixedChoices = fixedChoices ?? new Dictionary<string, string>(StringComparer.Ordinal);
+            _chances = chances ?? new Dictionary<string, double>(StringComparer.Ordinal);
         }
 
         public string Id { get; }
@@ -85,6 +90,12 @@ namespace PixelCreatures.Core.Content
 
         /// <summary>Gene id to sampling spread override (empty when the pack does not override any).</summary>
         public IReadOnlyDictionary<string, double> Spreads => _spreads;
+
+        /// <summary>Gene id to the option every creature of this archetype gets (no random draw).</summary>
+        public IReadOnlyDictionary<string, string> FixedChoices => _fixedChoices;
+
+        /// <summary>Named independent chances (0..1) the family's sampling rolls, e.g. "shield".</summary>
+        public IReadOnlyDictionary<string, double> Chances => _chances;
 
         public bool HasValue(string geneId) => _values.ContainsKey(geneId);
 
@@ -108,7 +119,66 @@ namespace PixelCreatures.Core.Content
         public WeightedChoice? Choice(string geneId) =>
             _choices.TryGetValue(geneId, out var c) ? c : null;
 
-        public override string ToString() => $"{Id} ({_values.Count} values, {_choices.Count} choices)";
+        public bool HasFixedChoice(string geneId) => _fixedChoices.ContainsKey(geneId);
+
+        /// <summary>The fixed option of a gene, or the fallback when the pack does not define one.</summary>
+        public string FixedChoice(string geneId, string fallback) =>
+            _fixedChoices.TryGetValue(geneId, out var o) ? o : fallback;
+
+        /// <summary>The fixed option of a gene. Throws when the pack does not define one.</summary>
+        public string FixedChoice(string geneId)
+        {
+            if (!_fixedChoices.TryGetValue(geneId, out var o))
+                throw new KeyNotFoundException($"Archetype '{Id}' does not define a fixed option for gene '{geneId}'.");
+            return o;
+        }
+
+        public bool HasChance(string name) => _chances.ContainsKey(name);
+
+        /// <summary>A named chance, or the fallback when the pack does not define it.</summary>
+        public double Chance(string name, double fallback) =>
+            _chances.TryGetValue(name, out double v) ? v : fallback;
+
+        /// <summary>A named chance. Throws when the pack does not define it.</summary>
+        public double Chance(string name)
+        {
+            if (!_chances.TryGetValue(name, out double v))
+                throw new KeyNotFoundException(
+                    $"Archetype '{Id}' does not define the chance '{name}'. Add it to the archetype's \"chances\" object in the content pack.");
+            return v;
+        }
+
+        public override string ToString() =>
+            $"{Id} ({_values.Count} values, {_choices.Count} choices, {_fixedChoices.Count} fixed, {_chances.Count} chances)";
+    }
+
+    /// <summary>
+    /// One coat of a style hint list: either a known coat library id ("green") or a custom coat
+    /// described inline as [id, weight, hue, spread, satMin, satMax, valueMin, valueMax]. Writing
+    /// either form is lossless; the writer emits the short pair form for library coats whose ranges
+    /// still match the library and the full form for everything else.
+    /// </summary>
+    public readonly struct CoatSpec
+    {
+        public string Id { get; }
+        public double Weight { get; }
+        public double Hue { get; }
+        public double HueSpread { get; }
+        public double SatMin { get; }
+        public double SatMax { get; }
+        public double ValueMin { get; }
+        public double ValueMax { get; }
+        /// <summary>True when the pack wrote the short [id, weight] form for a known coat.</summary>
+        public bool IsLibraryShort { get; }
+
+        public CoatSpec(CoatPrior coat, bool isLibraryShort)
+        {
+            Id = coat.Id; Weight = coat.Weight; Hue = coat.Hue; HueSpread = coat.HueSpread;
+            SatMin = coat.SatMin; SatMax = coat.SatMax; ValueMin = coat.ValueMin; ValueMax = coat.ValueMax;
+            IsLibraryShort = isLibraryShort;
+        }
+
+        public CoatPrior ToPrior() => new CoatPrior(Id, Weight, Hue, HueSpread, SatMin, SatMax, ValueMin, ValueMax);
     }
 
     /// <summary>
@@ -120,8 +190,8 @@ namespace PixelCreatures.Core.Content
     {
         /// <summary>Scalar hints by FamilyStyleHints field name (socksChance, energyMin, ...).</summary>
         public IReadOnlyDictionary<string, double> Numbers { get; }
-        /// <summary>Coat ids with weights, in sampling order. Null = not specified.</summary>
-        public IReadOnlyList<(string Coat, double Weight)>? CoatWeights { get; }
+        /// <summary>Coats with weights, in sampling order. Null = not specified.</summary>
+        public IReadOnlyList<CoatSpec>? CoatWeights { get; }
         /// <summary>Preferred hue centres (hue, spread, weight). Null = not specified.</summary>
         public IReadOnlyList<(double Hue, double Spread, double Weight)>? HueCentres { get; }
         public IReadOnlyDictionary<string, double>? Materials { get; }
@@ -131,7 +201,7 @@ namespace PixelCreatures.Core.Content
 
         public StyleHintData(
             IReadOnlyDictionary<string, double> numbers,
-            IReadOnlyList<(string Coat, double Weight)>? coatWeights = null,
+            IReadOnlyList<CoatSpec>? coatWeights = null,
             IReadOnlyList<(double Hue, double Spread, double Weight)>? hueCentres = null,
             IReadOnlyDictionary<string, double>? materials = null,
             IReadOnlyDictionary<string, double>? patterns = null,
@@ -184,7 +254,7 @@ namespace PixelCreatures.Core.Content
         {
             foreach (var kv in Numbers) SetScalar(hints, kv.Key, kv.Value);
             if (CoatWeights != null)
-                hints.Coats = CoatWeights.Select(c => Coats.ById(c.Coat, c.Weight)).ToArray();
+                hints.Coats = CoatWeights.Select(c => c.ToPrior()).ToArray();
             if (HueCentres != null)
                 hints.Hues = HueCentres.Select(h => (h.Hue, h.Spread, h.Weight)).ToArray();
             if (Materials != null) hints.Materials = new Dictionary<string, double>(Materials);
@@ -242,12 +312,30 @@ namespace PixelCreatures.Core.Content
             return false;
         }
 
+        /// <summary>Every coat of a hints object as a spec; library coats stay in short form.</summary>
+        public static List<CoatSpec> CoatsOf(FamilyStyleHints h)
+        {
+            var list = new List<CoatSpec>();
+            foreach (var c in h.Coats) list.Add(new CoatSpec(c, MatchesLibrary(c)));
+            return list;
+        }
+
+        /// <summary>True when a coat's ranges are exactly the library coat of the same id.</summary>
+        public static bool MatchesLibrary(CoatPrior c)
+        {
+            if (!Coats.IsKnown(c.Id)) return false;
+            var lib = Coats.ById(c.Id, 0);
+            return lib.Hue == c.Hue && lib.HueSpread == c.HueSpread &&
+                   lib.SatMin == c.SatMin && lib.SatMax == c.SatMax &&
+                   lib.ValueMin == c.ValueMin && lib.ValueMax == c.ValueMax;
+        }
+
         /// <summary>The complete hints as a delta (every field set). Used to write a base block.</summary>
         public static StyleHintData FromHints(FamilyStyleHints h)
         {
             var numbers = new Dictionary<string, double>(StringComparer.Ordinal);
             foreach (var name in ScalarNames) numbers[name] = GetScalar(h, name);
-            var coats = h.Coats.Select(c => (c.Id, c.Weight)).ToList();
+            var coats = CoatsOf(h);
             var hues = h.Hues.Select(x => (x.hue, x.spread, x.weight)).ToList();
             return new StyleHintData(numbers,
                 coats.Count > 0 ? coats : null,
@@ -271,8 +359,8 @@ namespace PixelCreatures.Core.Content
                 double b = GetScalar(value, name);
                 if (a != b) numbers[name] = b;
             }
-            var newCoats = value.Coats.Select(c => (c.Id, c.Weight)).ToList();
-            var refCoats = reference.Coats.Select(c => (c.Id, c.Weight)).ToList();
+            var newCoats = CoatsOf(value);
+            var refCoats = CoatsOf(reference);
             var newHues = value.Hues.Select(x => (x.hue, x.spread, x.weight)).ToList();
             var refHues = reference.Hues.Select(x => (x.hue, x.spread, x.weight)).ToList();
             return new StyleHintData(numbers,
@@ -300,6 +388,131 @@ namespace PixelCreatures.Core.Content
         }
     }
 
+    /// <summary>
+    /// The post sampling adjustments of one family, applied by <c>AdjustSample</c> after the colour,
+    /// pattern and motion streams have run. Palettes are the weighted HSV tables a family draws its
+    /// extra colour genes from (biped cloth dyes and hair, plantfolk caps and leaves); steps are
+    /// named rules that rewrite a gene when the sampled option of a gating gene matches. A step that
+    /// gates on a chance gene rolls the archetype's own chance table entry of the step's name first
+    /// and only then tests the sampled option, which is exactly the order the old code rolled its dice.
+    /// </summary>
+    public sealed class AdjustmentsData
+    {
+        /// <summary>Palette name to its weighted HSV entries, in sampling order.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<HsvEntry>> Palettes { get; }
+        /// <summary>Post-sampling steps, in application order.</summary>
+        public IReadOnlyList<AdjustmentStep> Steps { get; }
+
+        public AdjustmentsData(
+            IReadOnlyDictionary<string, IReadOnlyList<HsvEntry>> palettes,
+            IReadOnlyList<AdjustmentStep>? steps = null)
+        {
+            Palettes = palettes ?? throw new ArgumentNullException(nameof(palettes));
+            Steps = steps ?? Array.Empty<AdjustmentStep>();
+        }
+
+        /// <summary>No adjustments: every pack can omit the block.</summary>
+        public static readonly AdjustmentsData Empty =
+            new AdjustmentsData(new Dictionary<string, IReadOnlyList<HsvEntry>>(StringComparer.Ordinal));
+
+        /// <summary>One weighted palette entry: a hue centre plus saturation and value ranges.</summary>
+        public sealed class HsvEntry
+        {
+            public double Hue { get; }
+            public double SatMin { get; }
+            public double SatMax { get; }
+            public double ValMin { get; }
+            public double ValMax { get; }
+            public double Weight { get; }
+
+            public HsvEntry(double hue, double satMin, double satMax, double valMin, double valMax, double weight)
+            {
+                Hue = hue; SatMin = satMin; SatMax = satMax; ValMin = valMin; ValMax = valMax; Weight = weight;
+            }
+        }
+
+        /// <summary>
+        /// One post sampling rule, keyed by name. <see cref="Gene"/> is the gating gene whose sampled
+        /// option is tested, <see cref="When"/> the comma separated option ids that match (a leading
+        /// "!" negates one term), and <see cref="Then"/> the option written back into
+        /// <see cref="TargetGene"/> (the gating gene when empty). An empty "when" matches every
+        /// sampled option; an empty "gene" applies unconditionally.
+        /// </summary>
+        public sealed class AdjustmentStep
+        {
+            /// <summary>Step name: "staffRobe", "crownMetal", "glowcap", ...</summary>
+            public string Name { get; }
+            /// <summary>The gene whose sampled option gates the step. Empty = applies unconditionally.</summary>
+            public string Gene { get; }
+            /// <summary>Chance entry of the archetype to roll before testing. Empty = no roll.</summary>
+            public string ChanceKey { get; }
+            /// <summary>Comma separated option ids of the gating gene that match; "!" negates a term.</summary>
+            public string When { get; }
+            /// <summary>The option written back when the step fires.</summary>
+            public string Then { get; }
+            /// <summary>Gene written into when the step fires. Empty = the gating gene.</summary>
+            public string TargetGene { get; }
+            /// <summary>Fixed fallback probability when the pack defines no chance entry.</summary>
+            public double Chance { get; }
+
+            public AdjustmentStep(string name, string gene = "", string chanceKey = "", string when = "", string then = "",
+                double chance = 0, string targetGene = "")
+            {
+                Name = name ?? throw new ArgumentNullException(nameof(name));
+                Gene = gene ?? ""; ChanceKey = chanceKey ?? ""; When = when ?? ""; Then = then ?? "";
+                Chance = chance; TargetGene = targetGene ?? "";
+            }
+        }
+
+        public bool HasPalette(string name) => Palettes.ContainsKey(name);
+
+        /// <summary>The entries of a palette. Throws when the pack does not define it.</summary>
+        public IReadOnlyList<HsvEntry> Palette(string name)
+        {
+            if (!Palettes.TryGetValue(name, out var entries))
+                throw new KeyNotFoundException(
+                    $"Content pack defines no adjustment palette '{name}'. Palettes: {string.Join(", ", Palettes.Keys)}.");
+            return entries;
+        }
+
+        public AdjustmentStep? Step(string name)
+        {
+            foreach (var step in Steps) if (step.Name == name) return step;
+            return null;
+        }
+
+        /// <summary>An adjustment step. Throws when the pack does not define it.</summary>
+        public AdjustmentStep RequireStep(string name) =>
+            Step(name) ?? throw new KeyNotFoundException($"Content pack defines no adjustment step '{name}'.");
+
+        /// <summary>All steps with this name, in pack order.</summary>
+        public IEnumerable<AdjustmentStep> StepsNamed(string name)
+        {
+            foreach (var step in Steps) if (step.Name == name) yield return step;
+        }
+
+        /// <summary>
+        /// True when a "when" condition holds for the option at the given index of a gene.
+        /// The condition names option ids separated by commas, a leading "!" negates a term
+        /// ("!golem, !yeti" = neither). An empty condition matches everything.
+        /// </summary>
+        public static bool MatchesOption(IReadOnlyList<string> optionIds, string when, int optionIndex)
+        {
+            foreach (var term in when.Split(','))
+            {
+                string t = term.Trim();
+                if (t.Length == 0) continue;
+                bool neg = t[0] == '!';
+                string name = neg ? t.Substring(1) : t;
+                bool hit = false;
+                for (int i = 0; i < optionIds.Count; i++)
+                    if (optionIds[i] == name) { hit = optionIndex == i; break; }
+                if (neg == hit) return false;
+            }
+            return true;
+        }
+    }
+
     /// <summary>One family's parsed content pack.</summary>
     public sealed class FamilyContent
     {
@@ -311,7 +524,9 @@ namespace PixelCreatures.Core.Content
             IReadOnlyList<string> scalarGenes, IReadOnlyList<string> choiceGenes,
             Dictionary<string, ArchetypeData> archetypes,
             StyleHintData baseHints,
-            Dictionary<string, StyleHintData>? archetypeHints = null)
+            Dictionary<string, StyleHintData>? archetypeHints = null,
+            IReadOnlyList<string>? chanceGenes = null,
+            AdjustmentsData? adjustments = null)
         {
             FamilyId = familyId;
             Source = source;
@@ -319,12 +534,13 @@ namespace PixelCreatures.Core.Content
             Description = description;
             ScalarGenes = scalarGenes;
             ChoiceGenes = choiceGenes;
+            ChanceGenes = chanceGenes ?? Array.Empty<string>();
             _archetypes = archetypes;
             BaseHints = baseHints;
             _archetypeHints = archetypeHints ?? new Dictionary<string, StyleHintData>(StringComparer.Ordinal);
-            // the base and the per archetype delta are merged once here, not on every sample
             _mergedHints = new Dictionary<string, StyleHintData>(StringComparer.Ordinal);
             foreach (var kv in _archetypeHints) _mergedHints[kv.Key] = baseHints.Over(kv.Value);
+            Adjustments = adjustments ?? AdjustmentsData.Empty;
         }
 
         public string FamilyId { get; }
@@ -336,8 +552,13 @@ namespace PixelCreatures.Core.Content
         public IReadOnlyList<string> ScalarGenes { get; }
         /// <summary>Genes every archetype must supply a weighted option distribution for.</summary>
         public IReadOnlyList<string> ChoiceGenes { get; }
+        /// <summary>Genes every archetype must supply a fixed option for (no random draw).</summary>
+        public IReadOnlyList<string> ChanceGenes { get; }
         /// <summary>Style hints shared by all archetypes.</summary>
         public StyleHintData BaseHints { get; }
+
+        /// <summary>Post sampling colour palettes and steps (empty for packs that do not define any).</summary>
+        public AdjustmentsData Adjustments { get; private set; }
 
         public IReadOnlyList<string> ArchetypeIds => _archetypes.Keys.ToList();
         public int ArchetypeCount => _archetypes.Count;

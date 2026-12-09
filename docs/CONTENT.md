@@ -10,9 +10,15 @@ archetype looks like before a single pixel is drawn:
 
 The JSON is read once at startup and needs no rebuild to edit.
 
+Every family has one:
+
 ```
-addons/procedural_creatures/Content/quadruped.json
-addons/procedural_creatures_plantfolk/Content/...   (not migrated yet; see "Adding a pack")
+quadruped   biped   reptile   arthropod   winged   serpent   aquatic   amorphous   plantfolk
+```
+
+```
+addons/procedural_creatures/Content/{quadruped,biped,reptile,arthropod,winged,serpent,aquatic,amorphous}.json
+addons/procedural_creatures_plantfolk/Content/plantfolk.json
 ```
 
 ## What is data and what stays in code
@@ -41,16 +47,25 @@ you add one by hand.
   "description": "Shown in the workshop.",
   "scalarGenes": ["size", "mass", "..."],
   "choiceGenes": ["head.ears", "head.horns", "..."],
+  "chanceGenes": ["swim.style"],
   "archetypes": {
     "canine": {
       "size": 0.5,
       "head.ears": [["pointed", 4.0], ["floppy", 1.2], ["tufted", 0.4]],
-      "spreads": { "size": 0.14 }
+      "swim.style": "tail",
+      "spreads": { "size": 0.14 },
+      "chances": { "shield": 0.25 }
     }
+  },
+  "adjustments": {
+    "palettes": { "clothDye.orc": [[120.0, 0.3, 0.5, 0.2, 0.35, 1.0]] },
+    "steps": [
+      { "name": "crownMetal", "gene": "gear.helmet", "targetGene": "color.metal", "when": "crown", "then": "gold" }
+    ]
   },
   "styleHints": {
     "base": {
-      "coats": [["brown", 2.0], ["tan", 1.5]],
+      "coats": [["brown", 2.0], ["tan", 1.5], ["lichen", 0.4, 120.0, 20.0, 0.08, 0.25, 0.3, 0.55]],
       "materials": { "fur": 5.0, "hide": 1.0 },
       "patterns": { "none": 3.0, "saddle": 1.0 },
       "accents": { "bone": 3.0, "dark": 2.5 },
@@ -69,13 +84,18 @@ you add one by hand.
 | `family` | Must match a registered family id. |
 | `scalarGenes` | The genes every archetype gives a plain number. Must be genes of a non-`Choice` kind. |
 | `choiceGenes` | The genes every archetype gives a weighted list. Must be `Choice` genes. |
+| `chanceGenes` | Choice genes whose option is **fixed per archetype** - a plain string, no random draw (a ray's `swim.style` is always `"wings"`). Linear order in the file is irrelevant; the option is read wherever the family always set it. |
 | `archetypes` | One block per archetype **of the family**; a missing one is an error, so nothing can silently fall back. |
 | a number under an archetype | The **centre** of the sampling distribution for that gene. The creature is scattered around it by the anatomy random stream; how far is the sampling spread, `0.12` unless the pack overrides it. |
 | a `["option", weight]` array | The options of a choice gene with their weights. |
+| a plain string under an archetype | The fixed option of a `chanceGenes` gene (see above) - or, for genes declared in `choiceGenes`, a single fixed option. |
 | `spreads` | Optional per-archetype override of the sampling spread. |
+| `chances` | Named probabilities of that archetype (e.g. `"shield": 0.25`), rolled by the family at the point where it always rolled them. A missing name is an error unless the family passes a fallback. |
+| `adjustments.palettes.<name>` | `[hue, satMin, satMax, valMin, valMax, weight]` rows the family draws from in `AdjustSample` (dye and hair colours, mushroom caps). A single-row palette is a fixed colour and consumes no randomness. |
+| `adjustments.steps` | Post-sampling rules: `gene`/`when` (option pattern, `!` negates, commas mean "any of"), optional `targetGene` (defaults to `gene`), `then` the option to set, and an optional `chanceKey`/`chance` roll the family makes **before** testing the condition. |
 | `styleHints.base` | Shared by every archetype. |
 | `styleHints.archetypes.<id>` | Only the fields that differ from the base; the rest is inherited. |
-| `coats`, `hues` | Lists of `[id, weight]` / `[hue, spread, weight]`. |
+| `coats`, `hues` | Lists of `[id, weight]` / `[hue, spread, weight]`. A coat may also be written in full - `[id, weight, hue, spread, satMin, satMax, valueMin, valueMax]` - for a coat that is not in the shared library, or whose ranges differ from the library entry of the same id; the short form is only used when all eight numbers match the library exactly. |
 | `materials`, `patterns`, `accents`, `schemes` | Maps of option id to weight. |
 | the 14 scalar hints | `socksChance`, `maskChance`, `piebaldChance`, `glowChance`, `saturationMin/Max`, `valueMin/Max`, `countershadeMin/Max`, `energyMin/Max`, `weightMin/Max`. |
 
@@ -127,22 +147,23 @@ genome: CreatureContent.LoadDirectory(<addons>/<addon>/Content, registry) from a
 CreatureRuntime.LoadContent() inside Godot.
 ```
 
-## Adding a pack for another family
+## Adding a pack for a new family
 
-The quadruped family is migrated; the others still carry their tables in code. To move one:
+Every shipped family already has a pack. A new extension family gets one the same way:
 
-1. Read the family's `PriorFor` (the archetype priors) and `StyleHints` (the base block plus the
-   `switch` of per-archetype overrides).
-2. Write `Content/<family>.json`. The generator that produced `quadruped.json` is gone on purpose - it
-   transcribed the tables mechanically so that no number could be mistyped, but from here on the file is
-   the source of truth. Transcribe by hand, or re-add a temporary bridge if the table is large.
-3. Replace the family's `SampleAnatomy` with the pack-driven form (see `QuadrupedFamily.SampleAnatomy`)
-   **keeping the order of the calls exactly as it was** - that order is the random stream.
-4. Replace `StyleHints(arch)` with `Pack.StyleHints(arch)`.
-5. Delete the superseded tables.
-6. Run the tests. `genome.archetype_sampling_golden` pins a digest per archetype, so any transcription
-   slip names the archetype that changed. To pin a new family after an *intended* change, run
-   `CoreHarness goldens` and paste the new values into `Golden.Sampling`.
+1. Declare the family's `FamilyId` / `FamilyDisplayName` / `FamilyDescription` constants (the pack's
+   `family`, `displayName` and `description` must match them - the loader checks).
+2. Write `Content/<family>.json`: declare every anatomy gene the family samples in `scalarGenes` /
+   `choiceGenes` / `chanceGenes`, give each archetype a block, and write the style hints as a `base`
+   block plus per-archetype deltas. Anything the family used to roll by hand in `AdjustSample` - dye
+   palettes, cap colours, conditional gear rules - belongs in `adjustments`.
+3. Sample from the pack: `Pack.Archetype(arch)`, then `p.Value(...)` / `p.Spread(..., fallback)` /
+   `PickWeighted(rng, p.Choice(...))` / `p.FixedChoice(...)` / `p.Chance(...)`. **The order of the
+   calls is the random stream** - keep a sensible order and never rearrange it afterwards.
+4. `StyleHints(arch) => Pack.StyleHints(arch)`.
+5. Run the tests. `genome.archetype_sampling_golden` pins a digest per archetype, so a transcription
+   slip names the archetype that changed. Pin a new family (or re-pin after an *intended* change) with
+   `CoreHarness goldens` and paste the values into `Golden.Sampling` in `tests/Core/CoreTests.cs`.
 
 ## Verifying
 
