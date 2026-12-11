@@ -21,6 +21,7 @@ namespace PixelCreatures.Workshop
         private double _mutation = 0.08;
         private OptionButton _source = null!;
         private Label _message = null!;
+        private bool _respectLocks = true;
         private readonly List<CreatureGenome> _samples = new List<CreatureGenome>();
         private double _debounce = -1;
 
@@ -40,6 +41,7 @@ namespace PixelCreatures.Workshop
             var mut = new HSlider { MinValue = 0, MaxValue = 0.6, Step = 0.01, Value = _mutation, CustomMinimumSize = new Vector2(90, 0), SizeFlagsVertical = SizeFlags.ShrinkCenter, FocusMode = FocusModeEnum.None };
             mut.ValueChanged += v => { _mutation = v; Schedule(); };
             controls.AddChild(mut);
+            controls.AddChild(UiKit.Toggle("Respect locks", true, v => { _respectLocks = v; Schedule(); }, "Locked traits of parent A stay the same in all offspring"));
             controls.AddChild(UiKit.Spacer(0, 0, true));
             var again = new Button { Text = "Cross again", Icon = Icons.Get("dice", 1), FocusMode = FocusModeEnum.None };
             again.Pressed += () => { _cross++; Regenerate(); };
@@ -163,11 +165,14 @@ namespace PixelCreatures.Workshop
                 foreach (var c in _children) c.SetGenome(null, "—", "");
                 return;
             }
-            _message.Text = "Linked trait groups are inherited together (A, B or mixed A+B).";
+            var locks = _respectLocks ? _main.State.Locks : null;
+            _message.Text = locks != null && !locks.IsEmpty
+                ? "Locked traits of parent A are kept; linked trait groups are inherited together (A, B or mixed A+B)."
+                : "Linked trait groups are inherited together (A, B or mixed A+B).";
             for (int i = 0; i < 4; i++)
             {
                 ulong seed = StableHash.Derive(StableHash.Combine(StableHash.Combine(a.ContentHash, _partner.ContentHash), _cross), "cross", i);
-                var r = GenomeOps.Cross(a, _partner, seed, new MutationSettings { Strength = _mutation });
+                var r = GenomeOps.Cross(a, _partner, seed, new MutationSettings { Strength = _mutation }, locks);
                 var child = r.Child.WithName(NameGenerator.Generate(new Rng(seed)));
                 _children[i].SetGenome(child, $"Offspring {i + 1}: {child.Name}", Provenance(a.Schema, r.Provenance));
             }

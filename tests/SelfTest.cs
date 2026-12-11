@@ -95,6 +95,7 @@ namespace PixelCreatures.Tests
             await _runner.RunAsync("workshop.test_area_map_sizes", TestAreaMaps);
             await _runner.RunAsync("workshop.test_area_100_creatures_culling", TestAreaPopulation);
             await _runner.RunAsync("workshop.overview_100_creatures", WorkshopOverview);
+            await _runner.RunAsync("workshop.trait_locks_end_to_end", TraitLocks);
             await _runner.RunAsync("workshop.preview_camera_stays_fixed", PreviewCameraStaysFixed);
         }
 
@@ -678,6 +679,95 @@ namespace PixelCreatures.Tests
                 ctx.True(main.PreviewActor.RenderCount > preview0, "editor preview runs again");
                 main.ShowOverview(true);
                 ctx.True(!ov.Busy && ov.Entries.Count == 12, "back in the overview without regenerating");
+            }
+            finally
+            {
+                main.QueueFree();
+                host.QueueFree();
+                PixelCreatures.Workshop.Main.EmbeddedForTests = false;
+                await Frames(3);
+            }
+        }
+
+        /// <summary>
+        /// Trait locks end to end through the real UI: clicking a padlock locks the trait (the row is
+        /// disabled and manual edits are refused), reroll keeps the value, unlock makes it editable
+        /// again, and a saved preset reopens with the same locks.
+        /// </summary>
+        private async Task TraitLocks(TestContext ctx)
+        {
+            PixelCreatures.Workshop.Main.EmbeddedForTests = true;
+            var host = new SubViewport { Size = new Vector2I(1600, 940), Disable3D = true };
+            AddChild(host);
+            var main = GD.Load<PackedScene>("res://workshop/Main.tscn").Instantiate<PixelCreatures.Workshop.Main>();
+            host.AddChild(main);
+            try
+            {
+                await Frames(6);
+                // fresh quadruped with a known size, then lock it via the padlock button
+                main.State.NewCreature("quadruped", 26);
+                await Frames(3);
+                var fam = CreatureRuntime.Registry.GetFamily("quadruped");
+                var sizeDef = fam.Schema.Get("size");
+                double size0 = main.State.Genome.Get("size");
+                double other = sizeDef.Quantize(size0 + (size0 < (sizeDef.Min + sizeDef.Max) / 2 ? sizeDef.Max * 0.3 : -sizeDef.Max * 0.3));
+                ctx.True(other != size0, $"test setup: a different size value exists ({size0} -> {other})");
+
+                // find the Size row's padlock in the editor tree and click it like a user would
+                Button? padlock = null;
+                void Find(Node n)
+                {
+                    if (n is Button b && b.TooltipText != null && b.TooltipText.StartsWith("Lock Size", StringComparison.Ordinal))
+                        padlock = b;
+                    foreach (var c in n.GetChildren()) Find(c);
+                }
+                Find(main.Editor);
+                ctx.True(padlock != null, "Size padlock button found in the editor");
+                if (padlock == null) return;
+                void ClickButton(BaseButton b)
+                {
+                    var at = b.GetGlobalRect().GetCenter();
+                    host.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at });
+                    host.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at });
+                }
+                ClickButton(padlock);
+                await Frames(2);
+                ctx.True(main.State.Locks.IsGeneLocked("size"), "clicking the padlock locks the trait");
+                ctx.True(padlock.ButtonPressed, "padlock shows pressed/locked");
+
+                // a manual edit is refused while locked
+                ulong hashLocked = main.State.Genome.ContentHash;
+                main.State.SetGene("size", other, false);
+                ctx.True(main.State.Genome.ContentHash == hashLocked, "manual edit refused while locked");
+
+                // reroll keeps the locked value (and changes something else)
+                main.State.RegenerateUnlocked(777);
+                ctx.Equal(size0, main.State.Genome.Get("size"), "reroll keeps the locked size");
+                ctx.True(main.State.Genome.ContentHash != hashLocked, "reroll still changes unlocked traits");
+
+                // unlock: the padlock click again, then editing works
+                ClickButton(padlock);
+                await Frames(2);
+                ctx.True(!main.State.Locks.IsGeneLocked("size") && !padlock.ButtonPressed, "clicking again unlocks");
+                main.State.SetGene("size", other, false);
+                ctx.Equal(other, main.State.Genome.Get("size"), "unlocked trait is editable again");
+
+                // save/load round trip: locks travel with the preset file
+                main.State.SetLock("size", null, true);
+                string group = main.State.Genome.Schema.Groups.First(g => g.Stream == GeneStream.Color).Id;
+                main.State.SetLock(null, group, true);
+                string path = "user://reports/locks_test.json";
+                main.SavePreset(path);
+                var res2 = CreatureRuntime.LoadPreset(path);
+                ctx.True(res2.Ok && res2.Meta.Locks != null && res2.Meta.Locks.IsGeneLocked("size")
+                    && res2.Meta.Locks.IsGroupLocked(group), "saved preset carries the locks: " + res2.Describe());
+                main.LoadGenome(CreatureRuntime.Sample("biped", 5), "test: other family (clears locks)");
+                ctx.True(main.State.Locks.IsEmpty, "switching family clears the locks");
+                ctx.True(res2.Ok, "loaded preset still ok");
+                main.State.Load(res2.Genome!, path, "test: reload with locks", res2.Meta.Locks);
+                ctx.True(main.State.Locks.IsGeneLocked("size") && main.State.Locks.IsGroupLocked(group),
+                    "loading a preset restores its locks");
+                ctx.True(main.State.IsLocked("size"), "locked trait reports locked after load");
             }
             finally
             {

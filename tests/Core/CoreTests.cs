@@ -33,6 +33,7 @@ namespace PixelCreatures.Tests
             r.Run("genetics.mutation_deterministic_and_locked", ctx => MutationTests(ctx, registry));
             r.Run("genetics.crossover_and_compatibility", ctx => CrossoverTests(ctx, registry));
             r.Run("genetics.regenerate_respects_locks", ctx => RegenerateTests(ctx, registry));
+            r.Run("genetics.locks_round_trip_through_presets", ctx => LockPersistenceTests(ctx, registry));
             r.Run($"anatomy.valid_for_{seedsPerFamily}_seeds_per_family", ctx => AnatomyValidity(ctx, registry, factory, seedsPerFamily));
             r.Run("render.deterministic_and_golden", ctx => RenderDeterminism(ctx, registry, factory));
             r.Run("motion.framerate_independent", ctx => MotionFramerateIndependence(ctx, registry, factory));
@@ -304,6 +305,23 @@ namespace PixelCreatures.Tests
                 else if (def.Inheritance == InheritanceMode.Blend && def.Kind == GeneKind.Float)
                     ctx.True(vc >= Math.Min(va, vb) - 1e-6 && vc <= Math.Max(va, vb) + 1e-6, $"{def.Id} blended within parents");
             }
+            // locked crossover: parent A's locked traits (and locked streams' seeds) survive,
+            // both without and with mutation
+            var locks = new GeneLocks();
+            locks.SetGroup("palette", true);
+            locks.SetGene("size", true);
+            var lockedPure = GenomeOps.Cross(a, b, 11, new MutationSettings { Strength = 0 }, locks);
+            foreach (var def in f.Schema.Genes)
+            {
+                if (locks.IsLocked(def)) ctx.Equal(a.Get(def.Id), lockedPure.Child.Get(def.Id), $"locked cross keeps A: {def.Id}");
+            }
+            ctx.Equal(a.ColorSeed, lockedPure.Child.ColorSeed, "locked cross keeps A colour seed");
+            var lockedMut = GenomeOps.Cross(a, b, 12, new MutationSettings { Strength = 0.6 }, locks);
+            foreach (var def in f.Schema.Genes)
+            {
+                if (locks.IsLocked(def)) ctx.Equal(a.Get(def.Id), lockedMut.Child.Get(def.Id), $"locked+mutated cross keeps A: {def.Id}");
+            }
+            ctx.Equal(a.ColorSeed, lockedMut.Child.ColorSeed, "locked+mutated cross keeps A colour seed");
             if (fams.Count > 1)
             {
                 var other = GenomeFactory.Sample(fams[1], 3);
@@ -329,6 +347,32 @@ namespace PixelCreatures.Tests
                 }
                 ctx.True(changed > 3, $"{f.Id}: unlocked genes should change ({changed})");
                 ctx.Equal(g.ColorSeed, n.ColorSeed, $"{f.Id}: colour seed kept with locked palette");
+            }
+        }
+
+        private static void LockPersistenceTests(TestContext ctx, CreatureRegistry reg)
+        {
+            foreach (var f in reg.Families)
+            {
+                var g = GenomeFactory.Sample(f, 4242);
+                var ser = new GenomeSerializer(reg);
+                // no locks -> nothing extra in the file
+                var plain = ser.Deserialize(ser.Serialize(g));
+                ctx.True(plain.Ok && plain.Meta.Locks == null, $"{f.Id}: unlocked preset carries no locks");
+                var locks = new GeneLocks();
+                locks.SetGene("size", true);
+                string group = f.Schema.Groups.First(x => x.Stream == GeneStream.Color).Id;
+                locks.SetGroup(group, true);
+                var meta = new PresetMeta { Locks = locks };
+                var loaded = ser.Deserialize(ser.Serialize(g, meta));
+                ctx.True(loaded.Ok, $"{f.Id}: locked preset loads: " + loaded.Describe());
+                ctx.True(loaded.Meta.Locks != null && loaded.Meta.Locks.IsGeneLocked("size")
+                    && loaded.Meta.Locks.IsGroupLocked(group), $"{f.Id}: locks round-trip through JSON");
+                // unknown ids in a hand-edited file are pruned, not an error
+                string json = ser.Serialize(g, meta).Replace("\"size\"", "\"no_such_gene\"", StringComparison.Ordinal);
+                var pruned = ser.Deserialize(json);
+                ctx.True(pruned.Ok && pruned.Meta.Locks != null && pruned.Meta.Locks.IsGroupLocked(group)
+                    && !pruned.Meta.Locks.IsGeneLocked("no_such_gene"), $"{f.Id}: stale lock ids pruned on load");
             }
         }
 

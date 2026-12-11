@@ -31,6 +31,8 @@ namespace PixelCreatures.Core.Serialization
         public string CreatedWith = "Procedural Pixel Creatures " + CreatureFramework.FrameworkVersion;
         public string Notes = string.Empty;
         public List<string> Tags = new List<string>();
+        /// <summary>Workshop locks saved with the creature (locked genes/groups survive reroll, mutate and crossover).</summary>
+        public GeneLocks? Locks;
     }
 
     public sealed class GenomeLoadResult
@@ -132,12 +134,21 @@ namespace PixelCreatures.Core.Serialization
             }
             root["lineage"] = lineage;
             meta ??= new PresetMeta();
-            root["meta"] = new JsonObject
+            var metaObj = new JsonObject
             {
                 ["createdWith"] = meta.CreatedWith,
                 ["notes"] = meta.Notes,
                 ["tags"] = new JsonArray(meta.Tags.Select(t => (JsonNode)JsonValue.Create(t)!).ToArray()),
             };
+            if (meta.Locks != null && !meta.Locks.IsEmpty)
+            {
+                metaObj["locks"] = new JsonObject
+                {
+                    ["genes"] = new JsonArray(meta.Locks.LockedGenes.OrderBy(x => x, StringComparer.Ordinal).Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
+                    ["groups"] = new JsonArray(meta.Locks.LockedGroups.OrderBy(x => x, StringComparer.Ordinal).Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
+                };
+            }
+            root["meta"] = metaObj;
             return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true, TypeInfoResolver = new DefaultJsonTypeInfoResolver() }) + "\n";
         }
 
@@ -297,6 +308,22 @@ namespace PixelCreatures.Core.Serialization
                 result.Meta.Notes = GetString(metaObj, "notes") ?? string.Empty;
                 if (metaObj["tags"] is JsonArray tags)
                     foreach (var t in tags) if (t is JsonValue tv && tv.TryGetValue(out string? ts) && ts != null) result.Meta.Tags.Add(ts);
+                if (metaObj["locks"] is JsonObject lockObj)
+                {
+                    var genes = new List<string>();
+                    var groups = new List<string>();
+                    if (lockObj["genes"] is JsonArray ga)
+                        foreach (var t in ga) if (t is JsonValue tv && tv.TryGetValue(out string? s) && s != null) genes.Add(s);
+                    if (lockObj["groups"] is JsonArray gr)
+                        foreach (var t in gr) if (t is JsonValue tv && tv.TryGetValue(out string? s) && s != null) groups.Add(s);
+                    // keep only entries that exist in this family (files can travel between installs)
+                    genes.RemoveAll(id => !schema.Contains(id));
+                    var knownGroups = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var g in schema.Genes) knownGroups.Add(g.Group);
+                    groups.RemoveAll(id => !knownGroups.Contains(id));
+                    if (genes.Count > 0 || groups.Count > 0)
+                        result.Meta.Locks = new GeneLocks(genes, groups);
+                }
             }
             return result;
         }

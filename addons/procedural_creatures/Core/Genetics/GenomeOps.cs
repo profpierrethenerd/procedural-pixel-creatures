@@ -35,6 +35,15 @@ namespace PixelCreatures.Core.Genetics
         public void Clear() { _genes.Clear(); _groups.Clear(); }
         public bool IsEmpty => _genes.Count == 0 && _groups.Count == 0;
 
+        /// <summary>Removes entries that no longer exist in this schema (e.g. after a family change).</summary>
+        public void Prune(GeneSchema schema)
+        {
+            _genes.RemoveWhere(id => !schema.Contains(id));
+            var groups = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var g in schema.Genes) groups.Add(g.Group);
+            _groups.RemoveWhere(id => !groups.Contains(id));
+        }
+
         /// <summary>A stream seed is kept when any gene of that stream is locked.</summary>
         public bool IsStreamTouched(GeneSchema schema, GeneStream stream)
         {
@@ -188,8 +197,11 @@ namespace PixelCreatures.Core.Genetics
             return true;
         }
 
-        /// <summary>Crosses two compatible parents. Linked gene groups are inherited together.</summary>
-        public static CrossResult Cross(CreatureGenome a, CreatureGenome b, ulong seed, MutationSettings mutation)
+        /// <summary>Crosses two compatible parents. Linked gene groups are inherited together.
+        /// When <paramref name="locks"/> is given, locked genes always keep parent A's (the first
+        /// parent's) value and the stream seed of a locked stream stays A's, so a locked trait does
+        /// not change through breeding either.</summary>
+        public static CrossResult Cross(CreatureGenome a, CreatureGenome b, ulong seed, MutationSettings mutation, GeneLocks? locks = null)
         {
             if (!CanCross(a, b, out string reason)) throw new InvalidOperationException(reason);
             var rng = new Rng(StableHash.Combine(StableHash.Combine(seed, a.ContentHash), b.ContentHash));
@@ -212,6 +224,8 @@ namespace PixelCreatures.Core.Genetics
                 var g = schema.Genes[i];
                 var (m, t) = mode[g.Linkage];
                 double va = a[i], vb = b[i];
+                // a locked trait keeps the first parent's value whatever the linkage rolled
+                if (locks != null && locks.IsLocked(g)) { values[i] = va; continue; }
                 if (m == 0) values[i] = va;
                 else if (m == 1) values[i] = vb;
                 else
@@ -251,6 +265,8 @@ namespace PixelCreatures.Core.Genetics
                     if (m == 0) fromA++; else if (m == 1) fromB++;
                 }
                 seeds[s] = fromA >= fromB ? seedsA[s] : seedsB[s];
+                // a stream with a locked gene keeps the first parent's seed (fine details stay put)
+                if (locks != null && locks.IsStreamTouched(schema, (GeneStream)s)) seeds[s] = seedsA[s];
             }
 
             var lineage = new GenomeLineage("crossover", Math.Max(a.Lineage.Generation, b.Lineage.Generation) + 1,
@@ -258,7 +274,7 @@ namespace PixelCreatures.Core.Genetics
             var child = new CreatureGenome(schema, a.GeneratorVersion, seeds, values, a.Name, lineage);
             if (mutation.Strength > 0)
             {
-                var mutated = Mutate(child, mutation, rng.NextULong());
+                var mutated = Mutate(child, mutation, rng.NextULong(), locks);
                 child = mutated.WithLineage(lineage);
             }
             return new CrossResult(child, provenance);

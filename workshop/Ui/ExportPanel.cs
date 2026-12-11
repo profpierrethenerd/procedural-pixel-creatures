@@ -175,7 +175,7 @@ namespace PixelCreatures.Workshop
                         WriteBytes($"{dir}/{file}", PngEncoder.Encode(rgba, w, h, ("Software", "Procedural Pixel Creatures")));
                     }
                     using (var f = Godot.FileAccess.Open($"{dir}/{baseName}.json", Godot.FileAccess.ModeFlags.Write)) f?.StoreString(r.MetadataJson);
-                    CreatureRuntime.SavePreset($"{dir}/genome.json", model.Genome);
+                    CreatureRuntime.SavePreset($"{dir}/genome.json", model.Genome, new PixelCreatures.Core.Serialization.PresetMeta { Locks = _main.State.LocksSnapshot });
                     _lastSheetJson = $"{dir}/{baseName}.json";
                     double secs = (DateTime.UtcNow - started).TotalSeconds;
                     _result.Text = $"Sprite sheet: {dir}/{baseName}.png + .json\n{r.Clips.Count} clips, {r.TotalFrames} frames of {r.FrameWidth}x{r.FrameHeight}, origin ({r.OriginX},{r.OriginY}), {secs:0.0} s";
