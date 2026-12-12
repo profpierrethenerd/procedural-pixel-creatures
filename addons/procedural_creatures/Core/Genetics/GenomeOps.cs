@@ -75,8 +75,74 @@ namespace PixelCreatures.Core.Genetics
         public MutationSettings Clone() => (MutationSettings)MemberwiseClone();
     }
 
+    /// <summary>Where a gene sits in its range (0 = minimum, 1 = maximum), for sweep-style edits.</summary>
+    public static class GenePercent
+    {
+        /// <summary>Clamps a normalized position to the valid [0, 1] range (NaN becomes the middle).</summary>
+        public static double ClampUnit(double percent)
+        {
+            if (double.IsNaN(percent)) return 0.5;
+            return percent < 0.0 ? 0.0 : percent > 1.0 ? 1.0 : percent;
+        }
+
+        /// <summary>Normalized position of a value within the gene's range (0 = min, 1 = max).</summary>
+        public static double Fraction(GeneDef gene, double value)
+        {
+            if (gene.Range <= 0.0) return 0.0;
+            return ClampUnit((value - gene.Min) / gene.Range);
+        }
+
+        /// <summary>
+        /// The value a sweep sets: the gene's range linearly interpolated at <paramref name="percent"/>,
+        /// snapped onto the gene grid. Hue wraps on the circle, so 100% lands on the same hue as 0%;
+        /// options ride the index range and bools turn on at 50% and above.
+        /// </summary>
+        public static double ValueAt(GeneDef gene, double percent)
+        {
+            double p = ClampUnit(percent);
+            if (gene.Inheritance == InheritanceMode.Circular && gene.Kind == GeneKind.Float)
+            {
+                double angle = gene.Min + p * gene.Range;
+                double wrapped = gene.Min + DMath.Frac((angle - gene.Min) / gene.Range) * gene.Range;
+                return gene.Quantize(wrapped);
+            }
+            switch (gene.Kind)
+            {
+                case GeneKind.Bool:
+                    return p >= 0.5 ? 1.0 : 0.0;
+                default:
+                    return gene.Quantize(gene.Min + p * gene.Range);
+            }
+        }
+    }
+
     public static class GenomeOps
     {
+        /// <summary>
+        /// Sets every unlocked gene to the same normalized position in its range (0 = minimum,
+        /// 1 = maximum) — the workshop's "compare all traits at 50%" preset. Stream seeds stay,
+        /// so fine details (jitter, spot placement) keep the creature's identity.
+        /// </summary>
+        public static CreatureGenome SetAllGenePercent(CreatureGenome current, GeneLocks locks, double percent)
+        {
+            double p = GenePercent.ClampUnit(percent);
+            var schema = current.Schema;
+            var values = current.CopyValues();
+            bool changed = false;
+            for (int i = 0; i < schema.Count; i++)
+            {
+                var gene = schema.Genes[i];
+                if (locks.IsLocked(gene)) continue;
+                double v = GenePercent.ValueAt(gene, p);
+                if (v != values[i]) { values[i] = v; changed = true; }
+            }
+            var lineage = new GenomeLineage("edited", current.Lineage.Generation, new[] { current.ContentId });
+            var result = changed
+                ? new CreatureGenome(schema, current.GeneratorVersion, current.CopySeeds(), values, current.Name, lineage)
+                : current;
+            return result;
+        }
+
         /// <summary>Resamples every unlocked gene from a fresh sample of the same family.</summary>
         public static CreatureGenome Regenerate(CreatureGenome current, GeneLocks locks, CreatureGenome freshSample)
         {

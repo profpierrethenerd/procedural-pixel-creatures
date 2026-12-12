@@ -33,6 +33,7 @@ namespace PixelCreatures.Tests
             r.Run("genetics.mutation_deterministic_and_locked", ctx => MutationTests(ctx, registry));
             r.Run("genetics.crossover_and_compatibility", ctx => CrossoverTests(ctx, registry));
             r.Run("genetics.regenerate_respects_locks", ctx => RegenerateTests(ctx, registry));
+            r.Run("genetics.set_all_gene_percent", ctx => SetAllGenePercentTests(ctx, registry));
             r.Run("genetics.locks_round_trip_through_presets", ctx => LockPersistenceTests(ctx, registry));
             r.Run($"anatomy.valid_for_{seedsPerFamily}_seeds_per_family", ctx => AnatomyValidity(ctx, registry, factory, seedsPerFamily));
             r.Run("render.deterministic_and_golden", ctx => RenderDeterminism(ctx, registry, factory));
@@ -347,6 +348,47 @@ namespace PixelCreatures.Tests
                 }
                 ctx.True(changed > 3, $"{f.Id}: unlocked genes should change ({changed})");
                 ctx.Equal(g.ColorSeed, n.ColorSeed, $"{f.Id}: colour seed kept with locked palette");
+            }
+        }
+
+        private static void SetAllGenePercentTests(TestContext ctx, CreatureRegistry reg)
+        {
+            double[] steps = { 0.05, 0.20, 0.35, 0.50, 0.65, 0.80, 1.00 };
+            foreach (var f in reg.Families)
+            {
+                var g = GenomeFactory.Sample(f, 5150);
+                var locks = new GeneLocks();
+                locks.SetGene("size", true);
+                var swept = GenomeOps.SetAllGenePercent(g, locks, 0.5);
+                ctx.Equal(g.Get("size"), swept.Get("size"), $"{f.Id}: locked size survives the 50% sweep");
+                ctx.Equal(g.AnatomySeed, swept.AnatomySeed, $"{f.Id}: sweep keeps the anatomy seed");
+                ctx.Equal(g.ColorSeed, swept.ColorSeed, $"{f.Id}: sweep keeps the colour seed");
+                ctx.Equal("edited", swept.Lineage.Origin, $"{f.Id}: sweep lineage");
+                foreach (var def in f.Schema.Genes)
+                {
+                    if (def.Id == "size") continue;
+                    if (def.Kind == GeneKind.Bool)
+                        ctx.Equal(1.0, swept.Get(def.Id), $"{f.Id}: bool {def.Id} is on at 50%");
+                    else
+                        ctx.Equal(def.Quantize(def.Min + 0.5 * def.Range), swept.Get(def.Id),
+                            $"{f.Id}: {def.Id} at the middle of its range after the sweep");
+                }
+                // deterministic and idempotent; extremes hit the range ends (choice = last option)
+                foreach (double p in steps)
+                {
+                    var a = GenomeOps.SetAllGenePercent(g, locks, p);
+                    var b = GenomeOps.SetAllGenePercent(g, locks, p);
+                    ctx.True(a.ContentEquals(b), $"{f.Id}: sweep at {p} is deterministic");
+                    var again = GenomeOps.SetAllGenePercent(a, locks, p);
+                    ctx.True(ReferenceEquals(a, again) || a.ContentEquals(again), $"{f.Id}: sweep at {p} is idempotent");
+                }
+                var maxed = GenomeOps.SetAllGenePercent(g, locks, 1.0);
+                foreach (var def in f.Schema.Genes)
+                {
+                    if (def.Id == "size") continue;
+                    if (def.Inheritance == InheritanceMode.Circular && def.Kind == GeneKind.Float) continue; // hue wraps to its start
+                    ctx.Equal(def.Max, maxed.Get(def.Id), $"{f.Id}: {def.Id} at maximum at 100%");
+                }
             }
         }
 

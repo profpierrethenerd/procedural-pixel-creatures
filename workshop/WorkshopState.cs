@@ -148,6 +148,20 @@ namespace PixelCreatures.Workshop
 			Set(g, $"Rerolled unlocked traits (seed {seed})");
 		}
 
+		/// <summary>
+		/// Sets every unlocked gene to one normalized position in its range (0 = minimum, 1 = maximum),
+		/// e.g. all traits at 50% of their slider range. Locked traits keep their values, and the whole
+		/// sweep is a single undo step. Returns false when nothing changed.
+		/// </summary>
+		public bool SetAllGenesPercent(double percent)
+		{
+			var g = GenomeOps.SetAllGenePercent(Genome, Locks, percent);
+			if (ReferenceEquals(g, Genome)) return false;
+			int pct = (int)Math.Round(GenePercent.ClampUnit(percent) * 100.0, MidpointRounding.AwayFromZero);
+			Set(g, $"All traits set to {pct}%");
+			return true;
+		}
+
 		public bool Undo()
 		{
 			var g = History.Undo();

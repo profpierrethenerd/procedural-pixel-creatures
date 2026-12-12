@@ -96,6 +96,7 @@ namespace PixelCreatures.Tests
             await _runner.RunAsync("workshop.test_area_100_creatures_culling", TestAreaPopulation);
             await _runner.RunAsync("workshop.overview_100_creatures", WorkshopOverview);
             await _runner.RunAsync("workshop.trait_locks_end_to_end", TraitLocks);
+            await _runner.RunAsync("workshop.gene_percent_sweep", GenePercentSweep);
             await _runner.RunAsync("workshop.preview_camera_stays_fixed", PreviewCameraStaysFixed);
         }
 
@@ -768,6 +769,72 @@ namespace PixelCreatures.Tests
                 ctx.True(main.State.Locks.IsGeneLocked("size") && main.State.Locks.IsGroupLocked(group),
                     "loading a preset restores its locks");
                 ctx.True(main.State.IsLocked("size"), "locked trait reports locked after load");
+            }
+            finally
+            {
+                main.QueueFree();
+                host.QueueFree();
+                PixelCreatures.Workshop.Main.EmbeddedForTests = false;
+                await Frames(3);
+            }
+        }
+
+        /// <summary>The "set all traits to X%" row: clicking a step moves every unlocked trait to that
+        /// point of its range (locked traits stay), refreshes the preview and is one undo step.</summary>
+        private async Task GenePercentSweep(TestContext ctx)
+        {
+            var host = new SubViewport { Size = new Vector2I(1600, 940), Disable3D = true };
+            AddChild(host);
+            var main = GD.Load<PackedScene>("res://workshop/Main.tscn").Instantiate<PixelCreatures.Workshop.Main>();
+            host.AddChild(main);
+            try
+            {
+                await Frames(6);
+                main.State.NewCreature("quadruped", 27);
+                await Frames(3);
+                // pre-set the size so the sweep visibly moves it, then lock another trait beside it
+                var fam = CreatureRuntime.Registry.GetFamily("quadruped");
+                var sizeDef = fam.Schema.Get("size");
+                main.State.SetGene("size", sizeDef.Quantize(sizeDef.Max * 0.9), false);
+                string lockedId = fam.Schema.Genes.First(x => x.Kind == GeneKind.Float && x.Id != "size").Id;
+                var lockedDef = fam.Schema.Get(lockedId);
+                double lockedValue = lockedDef.Quantize(lockedDef.Max * 0.8);
+                main.State.SetGene(lockedId, lockedValue, false);
+                main.State.SetLock(lockedId, null, true);
+                await Frames(2);
+
+                Button? sweep50 = null;
+                void Find(Node n)
+                {
+                    if (n is Button b && b.Text == "50%" && b.TooltipText.Contains("every unlocked trait to 50%", StringComparison.Ordinal))
+                        sweep50 = b;
+                    foreach (var c in n.GetChildren()) Find(c);
+                }
+                Find(main.Editor);
+                ctx.True(sweep50 != null, "the 50% sweep button exists in the gene editor");
+                if (sweep50 == null) return;
+                int undoBefore = main.State.History.Count;
+                var at = sweep50.GetGlobalRect().GetCenter();
+                host.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at });
+                host.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at });
+                await Frames(2);
+                ctx.True(main.Editor.SweepMatches(0.5), "every unlocked trait sits at 50% of its range");
+                ctx.Equal(lockedValue, main.State.Genome.Get(lockedId), "the locked trait keeps its value");
+                ctx.Equal(sizeDef.Quantize(sizeDef.Min + 0.5 * sizeDef.Range), main.State.Genome.Get("size"), "size was moved to its range middle");
+                ctx.Equal(undoBefore + 1, main.State.History.Count, "the sweep is a single undo step");
+                ctx.True(main.State.Undo() && !main.Editor.SweepMatches(0.5), "undo restores the pre-sweep creature");
+
+                // the full ladder exists: 5/20/35/50/65/80/100 %
+                var ladder = new HashSet<string>(StringComparer.Ordinal);
+                void FindLadder(Node n)
+                {
+                    if (n is Button b && b.TooltipText.Contains("every unlocked trait to", StringComparison.Ordinal))
+                        ladder.Add(b.Text);
+                    foreach (var c in n.GetChildren()) FindLadder(c);
+                }
+                FindLadder(main.Editor);
+                foreach (string expected in new[] { "5%", "20%", "35%", "50%", "65%", "80%", "100%" })
+                    ctx.True(ladder.Contains(expected), $"sweep ladder offers {expected}");
             }
             finally
             {
