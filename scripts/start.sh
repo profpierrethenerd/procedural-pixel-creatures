@@ -4,6 +4,7 @@
 #   scripts/start.sh --testarea -> test area directly
 #   scripts/start.sh --overview -> workshop in the overview (up to 100 creatures)
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+sync_git
 GODOT_BIN="$(find_godot)"
 build_csharp
 if [[ "${1:-}" == "--testarea" ]]; then

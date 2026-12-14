@@ -23,3 +23,27 @@ build_csharp() {
   fi
   "$(find_godot)" --headless --path "${REPO_ROOT}" --build-solutions --quit
 }
+
+sync_git() {
+  # Best-effort automatic sync: fetch origin, then fast-forward main only when
+  # the working tree is clean. Never rewrites local commits or dirty files.
+  if ! command -v git >/dev/null 2>&1; then
+    echo "Git not found, skipping automatic sync."
+    return 0
+  fi
+  git fetch origin >/dev/null 2>&1 || true
+  if [[ -n "$(git status --porcelain)" ]]; then
+    echo "Git sync: working tree is dirty, skipping pull."
+    return 0
+  fi
+  local branch
+  branch="$(git rev-parse --abbrev-ref HEAD)"
+  if [[ "$branch" != "main" ]]; then return 0; fi
+  local remote local
+  remote="$(git rev-parse origin/main 2>/dev/null || true)"
+  local="$(git rev-parse HEAD 2>/dev/null || true)"
+  if [[ -z "$remote" || "$remote" == "$local" ]]; then return 0; fi
+  if git merge --ff-only origin/main; then
+    echo "Git sync: pulled origin/main (fast-forward)."
+  fi
+}

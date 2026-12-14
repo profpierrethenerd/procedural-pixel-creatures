@@ -48,3 +48,25 @@ function Import-Project {
     }
     Set-Content -LiteralPath $marker -Value $Toolchain.godot.version -Encoding ASCII
 }
+
+function Sync-Git {
+    # Best-effort automatic sync: fetch origin, then fast-forward main only when
+    # the working tree is clean. Never rewrites local commits or dirty files.
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        Write-Host 'Git not found, skipping automatic sync.'
+        return
+    }
+    git fetch origin *> $null
+    $status = git status --porcelain
+    if ($status) {
+        Write-Host 'Git sync: working tree is dirty, skipping pull.'
+        return
+    }
+    $branch = (git rev-parse --abbrev-ref HEAD).Trim()
+    if ($branch -ne 'main') { return }
+    $remote = (git rev-parse origin/main).Trim()
+    $local = (git rev-parse HEAD).Trim()
+    if ($remote -eq $local) { return }
+    git merge --ff-only origin/main
+    if ($LASTEXITCODE -eq 0) { Write-Host 'Git sync: pulled origin/main (fast-forward).' }
+}

@@ -39,6 +39,7 @@ Windows x64; first setup needs an internet connection. No administrator rights r
     if ($selected.Count -eq 1) { $Mode = $selected[0] }
     . (Join-Path $PSScriptRoot 'scripts/common.ps1')
     Set-Location -LiteralPath $RepoRoot
+    Sync-Git
     Write-Host 'Procedural Pixel Creature Workshop'
     Write-Host '[1/3] Preparing Godot .NET and the C# SDK ...'
     Initialize-Toolchain

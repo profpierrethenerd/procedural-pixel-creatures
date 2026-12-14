@@ -79,6 +79,9 @@ Allow a few gigabytes of free space for tools and build caches.
 | `Start.cmd -NoBuild` | Reuse the last build; build once if missing |
 | `Start.cmd help` | Launcher options |
 
+Both launchers automatically fetch from `origin` and fast-forward `main` when the working
+tree is clean; a dirty tree skips the pull (local commits are never rewritten).
+
 On Linux/macOS, set `GODOT` to your Godot .NET executable if it is not named `godot` on PATH:
 
 ```bash
