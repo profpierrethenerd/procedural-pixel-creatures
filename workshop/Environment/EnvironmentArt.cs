@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// TEST AREA: this file belongs to the test area (scene res://workshop/TestArea/TestArea.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - procedural environment art (ground, water, trees, rocks, bushes).
 // Same logical pixel density as the creatures, lit from the upper left, hand-tuned colour ramps.
 // Everything is generated from seeds; there are no image assets.

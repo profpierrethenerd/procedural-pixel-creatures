@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// WORKSHOP EDITOR: this file belongs to the workshop editor (scene res://workshop/Main.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - gallery of example genomes, the fixed uncurated seed sample and
 // the user's own presets. Thumbnails are rendered lazily with the framework renderer.
 

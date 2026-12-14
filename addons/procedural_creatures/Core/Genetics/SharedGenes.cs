@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - genes shared by every family (colour, pattern, motion) and their sampling.
 //
 // All families use the same colour/pattern/motion genes. Families only bias the sampling through

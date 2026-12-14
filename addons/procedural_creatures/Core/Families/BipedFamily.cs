@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - family 2: bipeds and humanoids (goblins, trolls, golems, ogres, imps,
 // kobolds, yetis, orcs, dwarves). Upright torso on two legs, arms with hands, procedural weapons and
 // gear: clothing, head gear, shields, pauldrons and beards in their own groups and colours.

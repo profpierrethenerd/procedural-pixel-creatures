@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// WORKSHOP EDITOR: this file belongs to the workshop editor (scene res://workshop/Main.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - main scene: routes command line modes and builds the workshop UI.
 
 using System;
@@ -178,6 +181,7 @@ namespace PixelCreatures.Workshop
 		}
 
 		/// <summary>Switches between the editor and the overview of many creatures.</summary>
+		// WORKSHOP EDITOR: view switch: the editor (single creature) or the overview (up to 100 creatures).
 		public void ShowOverview(bool on)
 		{
 			if (Overview == null) return;
@@ -251,6 +255,7 @@ namespace PixelCreatures.Workshop
 			tools.AddChild(save);
 			tools.AddChild(_reset);
 			bar.AddChild(UiKit.Spacer(0, 0, true));
+			// WORKSHOP EDITOR: the toolbar Test area button switches to the test area scene.
 			var test = new Button { Text = "Test area", FocusMode = FocusModeEnum.None, TooltipText = "Walkable test area with a controllable creature and other creatures" };
 			test.Pressed += OpenTestArea;
 			bar.AddChild(test);
@@ -375,6 +380,7 @@ namespace PixelCreatures.Workshop
 
 		public void LoadGenome(CreatureGenome g, string reason) => State.Load(g, null, reason);
 
+		// WORKSHOP EDITOR: navigation to the test area scene (the test area scene starts with the current creature genome).
 		private void OpenTestArea()
 		{
 			TestAreaLauncher.PendingGenome = State.Genome;
@@ -427,6 +433,7 @@ namespace PixelCreatures.Workshop
 	}
 
 	/// <summary>Passes the current genome to the test area scene.</summary>
+	// WORKSHOP EDITOR: the test area scene reads PendingGenome, so it starts with the current creature genome.
 	public static class TestAreaLauncher
 	{
 		public static CreatureGenome? PendingGenome;

@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - UI theme and small control helpers (all UI is built in code).
 
 using System;

@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// WORKSHOP EDITOR: this file belongs to the workshop editor (scene res://workshop/Main.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - pixel-perfect stage: a low resolution SubViewport shown with an
 // integer zoom and nearest filtering, a world anchored procedural background and a follow camera.
 

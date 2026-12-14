@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - locomotion module extension point.
 //
 // A locomotion module owns everything that depends on how a body plan moves over ground/water/air:

@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - serpentine locomotion (snakes, worms, legless burrowers).
 //
 // The creature's position is its head. The head weaves around its travel line (lateral undulation)

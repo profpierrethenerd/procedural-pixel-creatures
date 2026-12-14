@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - gene schema.
 //
 // Every family describes its genome with a schema: an ordered list of typed gene definitions.

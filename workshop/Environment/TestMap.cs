@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// TEST AREA: this file belongs to the test area (scene res://workshop/TestArea/TestArea.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - scalable map of the test area: ponds with sandy shores, winding
 // paths, grass with light meadows and darker patches, props (trees, bushes, rocks) and a minimap image.
 // Deterministic for (size, seed). Generation only touches managed buffers - no engine calls - so it can

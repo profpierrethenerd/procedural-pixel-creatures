@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - the registry of motion tuning keys.
 //
 // Families steer the motion modules through MotionRig.Tuning, a string keyed bag of doubles

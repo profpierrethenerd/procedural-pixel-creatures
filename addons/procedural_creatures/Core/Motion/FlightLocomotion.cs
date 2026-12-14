@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - flight (birds, bats, winged drakes, flying insects).
 //
 // Ground movement is delegated to the legged module. Fast movement makes the creature take off

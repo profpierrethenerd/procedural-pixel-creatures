@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - hopping locomotion (slimes, blobs, jumping plants).
 //
 // A hop is crouch (squash, anticipation) -> launch (stretch) -> ballistic flight -> landing

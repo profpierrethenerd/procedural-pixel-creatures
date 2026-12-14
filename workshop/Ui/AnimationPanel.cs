@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// WORKSHOP EDITOR: this file belongs to the workshop editor (scene res://workshop/Main.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - animation controls for the preview actor.
 
 using System;

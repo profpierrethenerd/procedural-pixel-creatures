@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - full creature pose: skeleton + facial expression + debug contacts.
 
 using System.Collections.Generic;

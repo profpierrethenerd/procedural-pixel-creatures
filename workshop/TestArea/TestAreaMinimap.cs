@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// TEST AREA: this file belongs to the test area (scene res://workshop/TestArea/TestArea.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - minimap of the test area: the whole map scaled down, a dot per
 // creature (the controlled one highlighted) and the visible area as a frame. Click or drag to move the camera.
 

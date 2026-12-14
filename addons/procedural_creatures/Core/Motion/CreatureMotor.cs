@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - the creature motor: fixed-step simulation of one creature instance.
 //
 // Usage: create with a CreatureModel, feed inputs (desired velocity, facing, commands), advance with

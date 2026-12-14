@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - minimal, dependency free PNG encoder (RGBA8, zlib via .NET).
 // Used by exporters and tools so that output does not depend on the engine.
 

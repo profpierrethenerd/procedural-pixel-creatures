@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - tail / chain shape blocks (tails, necks of long creatures, tentacles, antennae).
 
 using System;

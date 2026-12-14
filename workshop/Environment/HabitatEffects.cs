@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// TEST AREA: this file belongs to the test area (scene res://workshop/TestArea/TestArea.tscn).
+// ---------------------------------------------------------------------------
 using System;
 using Godot;
 using PixelCreatures.Core.Anatomy;

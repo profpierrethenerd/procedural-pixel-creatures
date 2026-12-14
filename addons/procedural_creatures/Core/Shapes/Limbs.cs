@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - leg shape block and the shared leg solver.
 //
 // Legs are built in their standing rest pose. The same solver is used by the motion system at

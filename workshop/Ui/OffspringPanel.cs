@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// WORKSHOP EDITOR: this file belongs to the workshop editor (scene res://workshop/Main.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - "Parent + 4 Children": four animated mutations of the current
 // genome with adjustable mutation strength and stream selection. Any child can become the new parent.
 

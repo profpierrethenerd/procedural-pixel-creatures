@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - head shape block: cranium, snout, jaw with mouth interior and teeth,
 // brow, cheeks, eyes and nostrils. Ears and horns are separate blocks that attach to the head bone.
 

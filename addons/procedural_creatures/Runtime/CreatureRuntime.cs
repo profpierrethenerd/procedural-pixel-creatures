@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - Godot runtime services shared by all actors.
 //
 // Owns the registry (built-ins + discovered extensions), the caching factory, the serializer and the

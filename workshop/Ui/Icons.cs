@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// WORKSHOP EDITOR: this file belongs to the workshop editor (scene res://workshop/Main.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - tiny pixel icons generated in code (no image assets, no emoji
 // font dependencies). Each icon is a string pattern: '#' = ink, '+' = accent, '.' = transparent.
 

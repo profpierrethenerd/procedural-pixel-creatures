@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - simulated chains for follow-through (tails, ears, antennae, tentacles).
 //
 // Positions live in world space so the chain reacts to root motion and turning: it drags behind on

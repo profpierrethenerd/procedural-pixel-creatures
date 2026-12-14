@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - registry adapters for the built-in shape blocks.
 //
 // Families inside the framework use the typed specs directly. Extensions (and tools) can look the

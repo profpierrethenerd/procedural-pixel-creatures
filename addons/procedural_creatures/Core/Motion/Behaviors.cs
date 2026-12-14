@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - idle life (breathing, blinking, fidgets), looking, actions, hits, rest.
 // All schedules are derived from the motion seed and the simulation clock: deterministic.
 

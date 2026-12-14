@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - wing shape block: membrane wings (bats, dragons), feathered wings
 // (birds, griffins) and insect wings. Wings are built spread; RigDriver folds and flaps them.
 

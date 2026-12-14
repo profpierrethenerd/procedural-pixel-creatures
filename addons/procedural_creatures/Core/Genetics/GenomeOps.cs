@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - genetic operators: locks, mutation, crossover, regeneration.
 // All operators are pure functions of their inputs and an explicit seed.
 

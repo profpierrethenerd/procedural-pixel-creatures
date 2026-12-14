@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - anatomy data model.
 //
 // A CreatureAnatomy is built once per (anatomy genes + anatomy seed + generator version) and is

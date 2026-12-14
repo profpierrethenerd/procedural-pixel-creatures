@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - body plan families (extension point).
 //
 // A family owns a gene schema, samples genomes from seeds (with archetypes as priors) and builds

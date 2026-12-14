@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - floating locomotion (jellyfish, floating eyes, wisps, crawling
 // tentacle beings that hover just above the ground).
 //

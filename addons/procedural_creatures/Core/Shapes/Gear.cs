@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - gear block: belts, loincloths, tunics, robes, armour, helmets, hoods,
 // crowns, beards, shields and pauldrons. Every piece is its own group drawn a little in front of the
 // body (depth bias) and fitted to the primitives it covers, so it sits cleanly on any build and in

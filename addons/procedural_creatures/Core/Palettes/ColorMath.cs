@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - deterministic colour math (sRGB <-> linear <-> OKLab/OKLCH).
 // OKLab (Björn Ottosson) gives perceptually even lightness steps, which is what shading ramps need.
 

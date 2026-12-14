@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - blendable high level pose parameters and small dynamics helpers.
 //
 // Every behaviour (idle, locomotion, rest, action, hit) expresses itself through the same set of

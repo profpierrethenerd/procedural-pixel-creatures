@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - example extension "Plantfolk" (plant creatures).
 //
 // This addon is deliberately written like third-party code: it lives in its own folder, references

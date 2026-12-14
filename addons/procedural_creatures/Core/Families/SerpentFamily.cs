@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - family 6: serpents and worms (snakes, vipers, cobras, constrictors,
 // earthworms, sandworms). Legless bodies that follow the head's trail (serpentine locomotion).
 

@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - batched rendering of creature frames on worker threads.
 //
 // Actors enqueue themselves during _Process. Right before Godot draws the frame (FramePreDraw on the

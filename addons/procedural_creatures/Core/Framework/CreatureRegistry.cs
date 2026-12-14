@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - registry of families, shape blocks, palette rules, material styles
 // and motion modules. This is the single place where extensions plug in.
 

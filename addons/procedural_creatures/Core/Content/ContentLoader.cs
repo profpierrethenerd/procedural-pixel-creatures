@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - reads and validates a content pack.
 //
 // Validation is strict, and deliberately collects every problem before throwing. A silently ignored

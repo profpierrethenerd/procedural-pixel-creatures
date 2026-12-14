@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - family 5: winged creatures (songbirds, raptors, owls, bats, moths,
 // dragonflies and wasps). Feathered, membrane or insect wings; birds walk and take off when they
 // run, bats and insects hover.

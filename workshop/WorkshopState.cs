@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// WORKSHOP EDITOR: this file belongs to the workshop editor (scene res://workshop/Main.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - editing state: current genome, locks, undo/redo, saved state.
 // Pure C# (no nodes) so it is testable in the self-test.
 

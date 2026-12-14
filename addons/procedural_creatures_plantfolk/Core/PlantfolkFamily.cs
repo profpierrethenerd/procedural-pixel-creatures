@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - extension family "plantfolk": walking plants (mandrakes, saplings,
 // mushroom folk, flytraps, cacti, blossoms). Uses the core blocks (legs, heads, dorsal spikes) and
 // its own leaf block, palette rule and root-walk locomotion - all looked up through the registry.

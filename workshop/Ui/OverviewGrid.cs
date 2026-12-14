@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// WORKSHOP EDITOR: this file belongs to the workshop editor (scene res://workshop/Main.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - pixel grid of up to 100 animated creatures in one SubViewport.
 // Every creature stands in its own cell (swimmers over water), walks in place and is rasterized only
 // while its cell is on screen (CreatureActor.CullOffscreen). Names, favourites and the selection are

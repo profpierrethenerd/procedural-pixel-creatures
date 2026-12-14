@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - spritesheet export from the live pipeline (same motor, same renderer).
 //
 // Each clip is simulated with a fresh motor in export mode and captured at an integer number of

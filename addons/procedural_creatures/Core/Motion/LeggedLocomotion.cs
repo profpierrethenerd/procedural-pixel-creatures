@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - legged locomotion (bipeds, quadrupeds, hexapods, octopods).
 //
 // Feet are planted in WORLD space: a foot in stance never moves, so there is no foot sliding at any

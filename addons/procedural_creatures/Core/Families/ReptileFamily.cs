@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - family 3: reptiles and dragons (lizards, crocodiles, tortoises,
 // salamanders, drakes and winged dragons). Low slung bodies on sprawling or semi-erect legs, long
 // heavy tails, scales; dragons may carry membrane wings and fly.

@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - skeleton and pose buffers.
 //
 // Bones form a hierarchy with a rest pose (offset + rotation relative to the parent). A pose is

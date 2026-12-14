@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - family 4: arthropods (spiders, beetles, ants, scorpions, crabs,
 // mantises). Segmented bodies (head, thorax, abdomen) on four to eight jointed legs whose knees
 // rise above the body, optional pincers or raptorial blades, stinger tails and antennae.

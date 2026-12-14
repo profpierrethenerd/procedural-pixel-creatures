@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - CreatureActor: the reusable runtime creature node.
 //
 // Drop CreatureActor.tscn into any Godot 2D scene. Give it a genome (preset path, family + seed or

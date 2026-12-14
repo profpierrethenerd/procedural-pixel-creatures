@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - camera projection shared by renderer, anatomy canvas sizing and tools.
 //
 // World space: +X east (screen right), +Y up, +Z south (towards the viewer). The camera looks north

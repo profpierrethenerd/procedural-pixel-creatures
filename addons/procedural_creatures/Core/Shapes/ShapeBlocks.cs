@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - shape block extension point.
 //
 // Shape blocks are reusable parametric building blocks (legs, tails, heads, horns, ears, wings, fins,

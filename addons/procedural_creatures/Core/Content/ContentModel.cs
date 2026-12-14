@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - the parsed, validated shape of a content pack.
 //
 // A content pack carries the sampling data of one family: the archetype priors (the centre value of

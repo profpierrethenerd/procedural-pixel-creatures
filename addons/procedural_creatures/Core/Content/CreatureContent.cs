@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - the loaded content packs.
 //
 // A pack is looked up by family id. Families ask for their own pack while sampling, so the lookup

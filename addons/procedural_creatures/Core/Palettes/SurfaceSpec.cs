@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - body anchored surface patterns and material styles.
 //
 // Patterns are evaluated in surface coordinates of the part a pixel belongs to: a coordinate along

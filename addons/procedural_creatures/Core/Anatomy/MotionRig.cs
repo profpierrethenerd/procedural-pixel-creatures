@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - semantic motion rig.
 //
 // The motion rig is the contract between anatomy builders and motion modules. It names the bones

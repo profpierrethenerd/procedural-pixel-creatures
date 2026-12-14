@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - versioned JSON format for genomes/presets with validation and migrations.
 //
 // File layout (formatVersion 1):

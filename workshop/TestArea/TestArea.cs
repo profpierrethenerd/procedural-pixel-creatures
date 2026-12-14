@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// TEST AREA: this file belongs to the test area (scene res://workshop/TestArea/TestArea.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - walkable test area: procedural map in five sizes (640×400 up to
 // 2560×1600) with ponds, paths, trees, rocks and bushes; a controllable creature and up to 100 creatures
 // of every family wandering around. Creatures outside the view keep moving but are not rasterized
@@ -246,6 +249,7 @@ namespace PixelCreatures.Workshop
                 _zoomValue,
                 UiKit.Button("+", () => SetZoom(_zoom + 1), "Zoom in (mouse wheel)"),
                 _followButton, _minimapButton,
+                // TEST AREA: the Back to workshop button returns to the workshop editor scene.
                 UiKit.Button("Back to workshop", Back, "Return to the workshop (Esc)")));
             _status = UiKit.Label("", 12, UiKit.Accent);
             v.AddChild(_status);
@@ -729,8 +733,10 @@ namespace PixelCreatures.Workshop
             GetViewport().SetInputAsHandled();
         }
 
+        // TEST AREA: back to the workshop editor (the workshop editor state is kept).
         private void Back()
         {
+            // TEST AREA: hand the controlled creature genome back to the workshop editor.
             if (_player?.Genome != null) TestAreaLauncher.PendingGenome = _player.Genome;
             _mapCancel?.Cancel();
             GetTree().ChangeSceneToFile("res://workshop/Main.tscn");

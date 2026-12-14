@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - immutable creature genome.
 //
 // Seed + genome + generator version fully determine a creature. The genome keeps one seed per

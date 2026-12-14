@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - family 8: amorphous creatures and tentacle beings (slimes, oozes,
 // octopoids, jellyfish, floating eyes, wisps). Soft bodies that hop with squash and stretch or
 // float with trailing, spring simulated tentacles.

@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - swimming (fish, sharks, rays, eels, aquatic beasts).
 //
 // Three body styles: carangiform (stiff front, the tail beats; most fish), anguilliform (the whole

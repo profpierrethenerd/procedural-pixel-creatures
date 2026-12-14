@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - palette rules (extension point) and the default rule.
 //
 // A palette rule turns the colour genes of a genome into a CreaturePalette. It only ever reads

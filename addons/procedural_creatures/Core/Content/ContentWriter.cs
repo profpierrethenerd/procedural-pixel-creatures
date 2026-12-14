@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - writes a content pack back out as JSON.
 //
 // Hand formatted rather than serialised: a pack is a file people read and edit, so a compact

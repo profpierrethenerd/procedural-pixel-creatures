@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// WORKSHOP EDITOR: this file belongs to the workshop editor (scene res://workshop/Main.tscn).
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creature Workshop - overview: generate up to 100 different creatures at once (random
 // per family/archetype or as offspring of a parent), show them animated in a grid and inspect any of
 // them in a large preview. Models are built on worker threads; the grid only rasterizes visible cells.

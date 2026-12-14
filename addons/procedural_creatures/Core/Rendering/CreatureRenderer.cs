@@ -1,3 +1,6 @@
+// ---------------------------------------------------------------------------
+// SHARED: used by both the workshop editor and the test area.
+// ---------------------------------------------------------------------------
 // Procedural Pixel Creatures - CPU pixel renderer.
 //
 // Pipeline per frame (all on one logical pixel grid, no post scaling):
