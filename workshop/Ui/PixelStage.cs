@@ -80,9 +80,11 @@ namespace PixelCreatures.Workshop
         private StageWater _water = null!;
         private bool _managedSwimmer;
 
-        /// <summary>Integer zoom. 0 = automatic (largest integer zoom that fits the logical target size).</summary>
+        /// <summary>Fixed workshop camera zoom used at startup; the preview stays there until the user changes it.</summary>
+        public const int DefaultZoom = 2;
+        /// <summary>Integer zoom. 0 = automatic fit (small previews without manual zoom controls); the main workshop preview sets <see cref="DefaultZoom"/>.</summary>
         public int Zoom { get; set; }
-        public int EffectiveZoom { get; private set; } = 4;
+        public int EffectiveZoom { get; private set; } = DefaultZoom;
         /// <summary>Logical pixels the automatic zoom tries to fit (width, height).</summary>
         public Vector2I TargetLogical { get; set; } = new Vector2I(160, 100);
         public Node2D? Follow { get; set; }
@@ -174,7 +176,8 @@ namespace PixelCreatures.Workshop
 
         public void SetZoom(int zoom)
         {
-            Zoom = zoom;
+            // Manual zoom only: never (re-)enable automatic fit from the toolbar controls.
+            Zoom = Math.Clamp(zoom, 1, 16);
             Relayout();
         }
 

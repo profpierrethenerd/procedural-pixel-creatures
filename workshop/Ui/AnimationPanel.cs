@@ -144,9 +144,8 @@ namespace PixelCreatures.Workshop
             bg.ItemSelected += i => { Stage.Background = (StageBackground)(int)i; _userBackground = true; Emit(); };
             _bgOption = bg;
             var zoomOut = UiKit.Button("-", () => Stage.SetZoom(Math.Max(1, Stage.EffectiveZoom - 1)), "Zoom out");
-            var zoomAuto = UiKit.Button("Auto", () => Stage.SetZoom(0), "Automatic integer zoom");
             var zoomIn = UiKit.Button("+", () => Stage.SetZoom(Math.Min(16, Stage.EffectiveZoom + 1)), "Zoom in");
-            AddChild(UiKit.Row(4, bg, zoomOut, zoomAuto, zoomIn));
+            AddChild(UiKit.Row(4, bg, zoomOut, zoomIn));
 
             _status = UiKit.Label("", 12, UiKit.TextDim);
             _status.AutowrapMode = TextServer.AutowrapMode.WordSmart;

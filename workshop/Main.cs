@@ -107,7 +107,7 @@ namespace PixelCreatures.Workshop
 			rightSplit.AddChild(centerV);
 
 			// center: preview stage
-			PreviewStage = new PixelStage { FixedFraming = true, CustomMinimumSize = new Vector2(420, 260), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, TargetLogical = new Vector2I(150, 92) };
+			PreviewStage = new PixelStage { Zoom = PixelStage.DefaultZoom, FixedFraming = true, CustomMinimumSize = new Vector2(420, 260), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, TargetLogical = new Vector2I(150, 92) };
 			var stageCard = UiKit.Card(PreviewStage);
 			centerV.AddChild(stageCard);
 			PreviewActor = CreateActor();
