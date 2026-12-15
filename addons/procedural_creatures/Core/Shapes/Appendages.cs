@@ -213,6 +213,7 @@ namespace PixelCreatures.Core.Shapes
                         break;
                     }
                 }
+                FixHornWidth(radii);
                 BuildChain(b, s, side, pts, radii);
                 if (s.Kind == HornKind.Antlers)
                 {
@@ -221,10 +222,18 @@ namespace PixelCreatures.Core.Shapes
                     {
                         Vec3 a = pts[t];
                         Vec3 tip = a + new Vec3(0.55, 0.75, 0.1 * side).Normalized() * (s.Size * 0.5);
-                        BuildChain(b, s, side, new List<Vec3> { a, tip }, new List<double> { 0.45, 0.3 }, "tine" + t);
+                        var tineRadii = new List<double> { 0.45, 0.3 };
+                        FixHornWidth(tineRadii);
+                        BuildChain(b, s, side, new List<Vec3> { a, tip }, tineRadii, "tine" + t);
                     }
                 }
             }
+        }
+
+        /// <summary>Scale every horn radius to 33% of its current value (the maximum width becomes 33% of max).</summary>
+        private static void FixHornWidth(List<double> radii)
+        {
+            for (int i = 0; i < radii.Count; i++) radii[i] *= 0.33;
         }
 
         private static void BuildSingle(AnatomyBuilder b, HornSpec s)
@@ -233,6 +242,7 @@ namespace PixelCreatures.Core.Shapes
             Vec3 d = s.Kind == HornKind.Unicorn ? new Vec3(0.8, 0.75, 0).Normalized() : new Vec3(0.35, 1, 0).Normalized();
             var pts = new List<Vec3> { baseLocal, baseLocal + d * (s.Size * 0.55), baseLocal + d * s.Size + new Vec3(s.Kind == HornKind.Nasal ? -0.4 * s.Size : 0, 0, 0) };
             var radii = new List<double> { 0.32 * s.Size * s.Thickness, 0.2 * s.Size * s.Thickness, 0.3 };
+            FixHornWidth(radii);
             BuildChain(b, s, 0, pts, radii);
         }
 
@@ -248,7 +258,7 @@ namespace PixelCreatures.Core.Shapes
             for (int i = 0; i + 1 < ptsLocal.Count; i++)
             {
                 double segLen = (ptsLocal[i + 1] - ptsLocal[i]).Length;
-                var prim = b.Cone(g, s.HeadBone, ptsLocal[i], Math.Max(0.35, radii[i]), s.HeadBone, ptsLocal[i + 1], Math.Max(0.3, radii[i + 1]),
+                var prim = b.Cone(g, s.HeadBone, ptsLocal[i], radii[i], s.HeadBone, ptsLocal[i + 1], radii[i + 1],
                     s.Material, PatternDomain.Horn, acc / total, (acc + segLen) / total, side);
                 prim.DomainLength = total;
                 prim.Flags |= PrimFlags.NoPattern;
