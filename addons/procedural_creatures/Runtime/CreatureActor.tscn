@@ -1,10 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://c7cx68adkm1cj"]
 
-[ext_resource type="Script" path="res://addons/procedural_creatures/Runtime/CreatureActor.cs" id="1_actor"]
+[ext_resource type="Script" uid="uid://nr32mq0n8gbh" path="res://addons/procedural_creatures/Runtime/CreatureActor.cs" id="1_actor"]
 
-[node name="CreatureActor" type="Node2D"]
+[node name="CreatureActor" type="Node2D" unique_id=1516274636]
 script = ExtResource("1_actor")
 
-[node name="Sprite" type="Sprite2D" parent="."]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=663184768]
 texture_filter = 1
 centered = false

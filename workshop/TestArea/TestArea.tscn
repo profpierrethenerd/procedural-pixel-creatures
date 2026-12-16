@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://oyh4qhqat2ub"]
 
-[ext_resource type="Script" path="res://workshop/TestArea/TestArea.cs" id="1_area"]
+[ext_resource type="Script" uid="uid://cdc7vgc46x8r8" path="res://workshop/TestArea/TestArea.cs" id="1_area"]
 
-[node name="TestArea" type="Control"]
+[node name="TestArea" type="Control" unique_id=1209366976]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
