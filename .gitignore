@@ -16,6 +16,7 @@ bin/
 obj/
 *.user
 *.suo
+*.csproj.old*
 .vs/
 .vscode/
 .idea/
