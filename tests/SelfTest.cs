@@ -98,6 +98,7 @@ namespace PixelCreatures.Tests
             await _runner.RunAsync("workshop.trait_locks_end_to_end", TraitLocks);
             await _runner.RunAsync("workshop.gene_percent_sweep", GenePercentSweep);
             await _runner.RunAsync("workshop.preview_camera_stays_fixed", PreviewCameraStaysFixed);
+            await _runner.RunAsync("workshop.preview_camera_centres_content", PreviewCameraCentresContent);
         }
 
         // ------------------------------------------------------------------ tests

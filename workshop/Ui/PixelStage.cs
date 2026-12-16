@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using Godot;
 using PixelCreatures.Core;
 using PixelCreatures.Core.Anatomy;
+using PixelCreatures.Core.Rendering;
 using PixelCreatures.Runtime;
 
 namespace PixelCreatures.Workshop
@@ -93,6 +94,74 @@ namespace PixelCreatures.Workshop
         /// <summary>Centre the camera on the creature's content instead of its ground point.</summary>
         public bool AutoCenter { get; set; } = true;
         public Vector2 FollowOffset { get; set; }
+
+        private CreatureModel? _framedModel;
+        private bool _hasFixedFrame;
+        private Vector2I _fixedFrameSize;
+        private Vector2 _fixedFrameCenter;
+        private readonly CreatureRenderer _frameProbeRenderer = new CreatureRenderer();
+        private readonly Dictionary<ulong, (Vector2I Size, Vector2 Center)> _fixedFrameCache = new Dictionary<ulong, (Vector2I, Vector2)>();
+
+        /// <summary>
+        /// Size and centre (relative to the actor's ground point) of the fixed frame for a model.
+        /// The frame is the union of the actually rendered pixels — shadow included — over the rest
+        /// pose in all eight facings, padded like the non-fixed auto-fit. Centring on the whole
+        /// canvas instead would push the visible creature down whenever the canvas reserves more
+        /// empty room above it (flight, raised arms/weapons, long tails) than below.
+        /// Cached per model so switching genomes back and forth stays cheap; measured once, on the
+        /// main thread, when a model is first framed.
+        /// </summary>
+        private (Vector2I Size, Vector2 Center) FixedFrameFor(CreatureModel model)
+        {
+            if (_hasFixedFrame && ReferenceEquals(_framedModel, model)) return (_fixedFrameSize, _fixedFrameCenter);
+
+            if (!_fixedFrameCache.TryGetValue(model.ModelKey, out var frame))
+            {
+                var canvas = model.Anatomy.Canvas;
+                var probe = new PixelFrame(canvas.Width, canvas.Height) { OriginX = canvas.OriginX, OriginY = canvas.OriginY };
+                var union = new Rect2I(int.MaxValue, int.MaxValue, 0, 0);
+                bool any = false;
+                var pose = new CreaturePose(model.Anatomy.Skeleton);
+                for (int dir = 0; dir < 8; dir++)
+                {
+                    var view = ViewSpec.Default(PixelCamera.DirectionYaw(dir));
+                    view.DrawShadow = true;
+                    view.Quality = 2;
+                    _frameProbeRenderer.Render(model.Anatomy, model.Palette, model.Surface, pose, view, probe);
+                    if (!probe.ContentBounds(out int x0, out int y0, out int x1, out int y1)) continue;
+                    var rect = new Rect2I(x0, y0, x1 - x0, y1 - y0);
+                    union = any ? union.Merge(rect) : rect;
+                    any = true;
+                }
+
+                if (any)
+                {
+                    // Same padding as the live-content auto-fit below, so fixed and unfixed stages
+                    // present the creature at a comparable size.
+                    var size = new Vector2I(Math.Max(union.Size.X + 24, 48), Math.Max(union.Size.Y + 20, 40));
+                    // Content centre relative to the ground point (the sprite origin sits at
+                    // -OriginX, -OriginY), matching CreatureActor.ContentCenter's convention.
+                    var center = new Vector2(
+                        union.Position.X + union.Size.X * 0.5f - canvas.OriginX,
+                        union.Position.Y + union.Size.Y * 0.5f - canvas.OriginY);
+                    frame = (size, center);
+                }
+                else
+                {
+                    // Nothing rendered (degenerate model): fall back to centring the canvas itself.
+                    frame = (new Vector2I(canvas.Width, canvas.Height),
+                             new Vector2(canvas.Width * 0.5f - canvas.OriginX, canvas.Height * 0.5f - canvas.OriginY));
+                }
+                _fixedFrameCache[model.ModelKey] = frame;
+            }
+
+            _framedModel = model;
+            _fixedFrameSize = frame.Size;
+            _fixedFrameCenter = frame.Center;
+            _hasFixedFrame = true;
+            return frame;
+        }
+
         public StageBackground Background
         {
             get => Ground?.Kind ?? StageBackground.Grass;
@@ -154,8 +223,7 @@ namespace PixelCreatures.Workshop
                     // whenever walking, turning, a wingbeat or an action expands the silhouette.
                     if (FixedFraming && ca.Model != null)
                     {
-                        var canvas = ca.Model.Anatomy.Canvas;
-                        target = new Vector2I(canvas.Width, canvas.Height);
+                        target = FixedFrameFor(ca.Model).Size;
                     }
                     else if (ca.ContentExtent.X > 0)
                         target = new Vector2I(Math.Max(ca.ContentExtent.X + 24, 48), Math.Max(ca.ContentExtent.Y + 20, 40));
@@ -193,8 +261,11 @@ namespace PixelCreatures.Workshop
                 {
                     if (FixedFraming && ca.Model != null)
                     {
-                        var canvas = ca.Model.Anatomy.Canvas;
-                        target = Follow.GlobalPosition + new Vector2(canvas.Width * 0.5f - canvas.OriginX, canvas.Height * 0.5f - canvas.OriginY);
+                        // Centre on the visible content (shadow included), not on the middle of the
+                        // animation canvas: the canvas reserves uneven empty room above the creature
+                        // (flight, raised arms, long tails), which used to push it towards the
+                        // bottom of the stage — past the edge for large dragons and golems.
+                        target = Follow.GlobalPosition + FollowOffset + FixedFrameFor(ca.Model).Center;
                     }
                     else if (ca.ContentExtent.X > 0) target = Follow.GlobalPosition + ca.ContentCenter;
                 }
